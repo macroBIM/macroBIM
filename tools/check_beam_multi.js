@@ -98,4 +98,58 @@ console.log('⑩ 내민보 8 + 내민 2 (끝단 Free)  → R_A 손계산, 내민
   ok('B 의 M', c2.M[0], -q*2*2/2, 0.02);
   ok('자유단 처짐이 0 이 아니다', Math.min(Math.abs(c2.y[n]*1000), 1), 1, 0.5); }
 
+console.log('⑪ 자유 절점이 둘 이상 (두 경간 내민보 · 다경간 캔틸레버) → 정역학');
+// 측방변위 모드의 분배에 부재하중이 다시 들어가던 결함(2026-11-30)을 붙잡는 검사.
+//   내민 경간 하나뿐이면 측방변위 모드가 없어 드러나지 않았다.
+{ const q=10;
+  // 핀 · 롤러 · 자유 · 자유 (6 + 4 + 3, 끝 경간에만 하중) — 정정: R_B = q·3·11.5/6
+  let r = solve([{L:6,EI,loads:[]},{L:4,EI,loads:[]},{L:3,EI,loads:w(3,q)}], ['pin','roller','free','free']);
+  ok('PRFF 끝 경간 하중: R_B = q·3·11.5/6', r.R.B, q*3*11.5/6, 1e-6);
+  ok('PRFF 끝 경간 하중: R_A',               r.R.A, q*3 - q*3*11.5/6, 1e-6);
+  ok('PRFF C 의 M = −q·3²/2',                r.curves[2].M[0], -q*9/2, 1e-6);
+  // 같은 보, 모든 경간에 하중 — 정정: R_B = q·13·6.5/6
+  r = solve([{L:6,EI,loads:w(6,q)},{L:4,EI,loads:w(4,q)},{L:3,EI,loads:w(3,q)}], ['pin','roller','free','free']);
+  ok('PRFF 전 경간 하중: R_B = q·13·6.5/6', r.R.B, q*13*6.5/6, 1e-6);
+  ok('PRFF 전 경간 하중: 반력 합',          r.R.A + r.R.B, q*13, 1e-6);
+  // 2경간 캔틸레버 (고정 · 자유 · 자유), 끝 경간에만 하중 — M_A = q·3·(4+1.5)
+  r = solve([{L:4,EI,loads:[]},{L:3,EI,loads:w(3,q)}], ['fix','free','free']);
+  ok('FFF 끝 경간 하중: M_A = −q·3·5.5',    r.curves[0].M[0], -q*3*5.5, 1e-6);
+  ok('FFF 끝 경간 하중: R_A',               r.R.A, q*3, 1e-6);
+  ok('FFF B 의 M = −q·3²/2',                r.curves[1].M[0], -q*9/2, 1e-6);
+  const EIx = 1e4, tip = solve([{L:4,EI:EIx,loads:[]},{L:3,EI:EIx,loads:w(3,q)}], ['fix','free','free']);
+  // 끝 처짐 — 캔틸레버 길이 7 에 [4,7] 구간 등분포: 가상일로 δ = ∫ M m /EI
+  let d = 0; const N = 7000; for (let i = 0; i < N; i++) { const x = (i + 0.5) * 7 / N;
+    const Mx = x < 4 ? -q*3*(5.5 - x) : -q*(7 - x)*(7 - x)/2; d += Mx * -(7 - x) / EIx * 7 / N; }
+  ok('FFF 끝 처짐 (가상일) mm', -tip.curves[1].y[tip.curves[1].y.length-1]*1000, d*1000, 1e-3);
+  // 같은 보를 뒤집어(자유단이 왼쪽 — 내민 경간의 i 쪽이 자유단) 풀어도 같아야 한다
+  const fl = solve([{L:3,EI,loads:w(3,q)},{L:4,EI,loads:[]}], ['free','free','fix']);
+  ok('FFF 뒤집음: R_C',   fl.R.C, q*3, 1e-6);
+  ok('FFF 뒤집음: M_C = −q·3·5.5', fl.curves[1].M[fl.curves[1].M.length-1], -q*3*5.5, 1e-6); }
+
+console.log('⑫ 무작위 1~3경간 300개 (Free 포함) ↔ 직접강성법 기준해(beam_ref.js) · 전체 평형');
+{ const ref = require(require('path').join(__dirname, 'beam_ref.js'));
+  let seed = 20261130; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const r2 = (a, b) => Math.round((a + (b - a) * rnd()) * 100) / 100;
+  let n = 0, bad = 0;
+  while (n < 300) {
+    const ns = 1 + Math.floor(rnd() * 3), spans = [];
+    for (let k = 0; k < ns; k++) { const L = r2(1, 20), loads = [];
+      for (let t = 1 + Math.floor(rnd() * 3); t > 0; t--) {
+        if (rnd() < 0.5) { const a = r2(0, L * 0.6); loads.push({ type: 'w', w1: -r2(1, 50), w2: -r2(1, 50), a, b: Math.min(L, r2(a + 0.1, L)) }); }
+        else loads.push({ type: 'P', P: -r2(1, 200), a: r2(0, L) }); }
+      spans.push({ L, EI: Math.round(r2(1e3, 1e6)), loads }); }
+    const raw = Array.from({ length: ns + 1 }, () => ['fix', 'roller', 'roller', 'free'][Math.floor(rnd() * 4)]);
+    if (!raw.includes('fix') && raw.filter(x => x !== 'free').length < 2) continue;
+    let pinned = false; const sup = raw.map(x => { if (x === 'fix') pinned = true; if (x === 'roller' && !pinned) { pinned = true; return 'pin'; } return x; });
+    n++;
+    const model = B.Cross.beam(spans, sup), a = B.Cross.solve(model), b = ref.refSolve(model);
+    let F = 0, sR = 0; spans.forEach(sp => sp.loads.forEach(l => { F += Math.abs(l.type === 'P' ? l.P : (l.w1 + l.w2) / 2 * (l.b - l.a)); }));
+    let worst = 0;
+    for (const k in a.reactions) { sR += a.reactions[k].fy; worst = Math.max(worst, Math.abs(a.reactions[k].fy - b.R[k].fy) / F, Math.abs(a.reactions[k].mz - b.R[k].mz) / (F * 60)); }
+    let sQ = 0; spans.forEach(sp => sp.loads.forEach(l => { sQ += l.type === 'P' ? l.P : (l.w1 + l.w2) / 2 * (l.b - l.a); }));
+    worst = Math.max(worst, Math.abs(sR - sQ) / F);
+    if (worst > 1e-6) { bad++; if (bad <= 5) console.log('  ✗', sup.join('-'), spans.map(s => s.L).join('+'), 'rel', worst.toExponential(2)); }
+  }
+  ok('300개 모두 기준해 · 평형과 일치', bad, 0, 0); }
+
 console.log('\n' + pass + '/' + (pass+fail) + ' 통과');

@@ -923,9 +923,12 @@
       if (m.overhangAt) {
         // 내민보: 자유단 모멘트는 절점 외부모멘트 그대로, 지점쪽은 정역학으로 결정.
         // ΣF(y): Vi + Vj + Sq = 0 ,  ΣM(i점): Mi + Mj + Vj·L + Sm = 0
+        // 측방변위 모드의 분배(opt.unloaded)에는 부재하중이 없다 — Sq·Sm 을 넣으면 모드마다 하중이
+        // 한 번 더 들어가, 자유 절점이 둘 이상인 보(두 경간 내민보 · 다경간 캔틸레버)의 결과가 α·Sm 만큼 틀린다.
         var tip = m.overhangAt, Mtip = extMz(m[tip]), Vtip = tipShear(m);
-        if (tip === 'j') { M[m.id].j = Mtip; M[m.id].i = -Mtip - Vtip * m.L - m.Sm; }
-        else             { M[m.id].i = Mtip; M[m.id].j = -Mtip + (m.Sq + Vtip) * m.L - m.Sm; }
+        var Sq = opt.unloaded ? 0 : m.Sq, Sm = opt.unloaded ? 0 : m.Sm;
+        if (tip === 'j') { M[m.id].j = Mtip; M[m.id].i = -Mtip - Vtip * m.L - Sm; }
+        else             { M[m.id].i = Mtip; M[m.id].j = -Mtip + (Sq + Vtip) * m.L - Sm; }
       } else if (m.bothPin) {
         M[m.id].i = extMz(m.i); M[m.id].j = extMz(m.j);
       } else if (m.jFar === 'pin') {
@@ -1088,7 +1091,7 @@
       if (modes.length) {
         modes.forEach(function (s, t) {
           var femS = function (m, e) { return m.overhangAt ? 0 : -6 * m.EI * s.psi[m.id] / m.L; };
-          var r = distribute(P, femS, zero, zero, opt);
+          var r = distribute(P, femS, zero, zero, Object.assign({}, opt, { unloaded: true }));
           r.title = '측방변위 모드 ' + (t + 1);
           runs.push(r);
         });
@@ -1096,10 +1099,18 @@
         var A = [], b = [];
         modes.forEach(function (s, si) {
           var row = [], W = 0;
-          P.nodes.forEach(function (n) { W += n.fx * s.u[n.id].x + n.fy * s.u[n.id].y; });
+          /* 내민단 끝은 모드에서 묶어 두었지만(정역학으로 풀리므로) 실제로는 지점쪽 절점과 함께
+             강체로 움직인다. 그래서 끝에 걸린 하중과 내민 경간의 하중은 지점쪽 절점의 변위로 일을 한다.
+             (끝이 i 쪽인 내민 경간을 i 절점 변위로 세면 그 하중이 통째로 빠졌다 — 2026-11-30) */
+          var uAt = function (n) {
+            if (!n.isTip) return s.u[n.id];
+            var m = n.ends[0].m; return s.u[(m.i === n ? m.j : m.i).id];
+          };
+          P.nodes.forEach(function (n) { var u = uAt(n); W += n.fx * u.x + n.fy * u.y; });
           P.members.forEach(function (m) {
-            var vi = s.u[m.i.id].x * m.nx + s.u[m.i.id].y * m.ny;
-            W += m.Sq * vi + m.Sm * s.psi[m.id];
+            var nb = m.overhangAt === 'i' ? m.j : m.i;      // 내민 경간은 지점쪽 절점과 함께 평행이동(ψ = 0)
+            var vb = s.u[nb.id].x * m.nx + s.u[nb.id].y * m.ny;
+            W += m.Sq * vb + m.Sm * s.psi[m.id];
           });
           var b0 = 0;
           P.members.forEach(function (m) { b0 += (base.M[m.id].i + base.M[m.id].j) * s.psi[m.id]; });
