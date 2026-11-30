@@ -1231,7 +1231,7 @@
     if (window.BeamEngine) { build(root); return; }
     root.innerHTML = '<div class="bf-root"><div class="bf-card"><div class="bf-note">Loading engine…</div></div></div>';
     var sc = document.createElement('script');
-    sc.src = BASE + 'beam_engine.js?v=2';   // 운영은 고정 버전
+    sc.src = BASE + 'beam_engine.js?v=3';   // 운영은 고정 버전 (3: 2026-11-30 자유 절점 2개 이상 수정)
     sc.onload = function () { build(root); };
     sc.onerror = function () {
       root.innerHTML = '<div class="bf-root"><div class="bf-card"><div class="bf-err">beam_engine.js failed to load.</div></div></div>';
