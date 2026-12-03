@@ -311,7 +311,9 @@ git status --short     # 비어 있어야 한다
   `tools/make_dia_p1.py` 는 처음 만들 때만 쓴 것이라, 엑셀이 있으면 덮어쓰지 않고 멈춘다. 출처 설명은 엑셀의 `#` 주석 행에 있다.
 - **철근 자동배치 창 (계획서 증빙 예제 · 2026-11-19 ~)** — 이 창이 고치는 파일은 셋뿐이다:
   `design/rebar_srv/rebar_server.js` (main · 서버 엔진 화면) · `macroRebar` 저장소(PHP 엔진 · `docs/tbeam/`) · 이 파일의 「기록」.
-  **PIER · PLATE3D · `layout_body*.js` · dev 브랜치는 안 건드린다.** 다른 창이 `rebar_server.js` 를 고쳐야 하면 먼저 `git pull` 하고 그 함수만 고친다.
+  **PIER · PLATE3D 는 안 건드린다.** 다른 창이 `rebar_server.js` 를 고쳐야 하면 먼저 `git pull` 하고 그 함수만 고친다.
+  2026-12-03 부터 이 창이 **BriBIM** 도 만든다 — `design/bribim/` (main) 과, dev `layout_body_test.js` 안의 **BriBIM 세 군데**(상단 메뉴 한 줄 · `page-bribim` 칸 · `ensureBribim`)만.
+  dev 의 그 파일은 PIER 창도 고친다(`bim_pier_dev.js?v=`) — 서로 다른 줄이라 `pull --rebase` 로 합쳐진다. 하부(교대 · 교각)는 PIER 창이 그대로 맡는다.
 
 ---
 
@@ -357,6 +359,9 @@ git status --short     # 비어 있어야 한다
 ## 기록
 
 **맨 위가 최신.** 한 줄에 하나: 날짜 · 커밋 · 무엇이 · 어디까지(테스트/운영).
+
+### 2026-12-03
+- **BriBIM (콘크리트 교량 BIM) 화면 틀 + `/dev/` 상단 메뉴에 BriBIM** · `design` main `39e1740` (`bribim/bribim.js` 새 파일) + dev `96db9d8` (`layout_body_test.js` 에 메뉴 한 줄 · 페이지 칸 · `ensureBribim`) · **테스트(/dev/)** — 사용자 결정(12-03): 이름 BriBIM · 왼쪽 단계 메뉴 / 가운데 입력 / 오른쪽 3D · **상부는 선형이 첫 단계이자 바탕, 하부는 PIER 에서 따로 만들고 나중에 합친다**(합칠 때 측점 · 사각 · 높이만 넘김). 단계 7개: 선형(작동 — 지간 구성 · 원곡선 R · 종단경사 · 교폭 · 편경사 → 중심선 · 노면 · 지점 A1/P1…/A2 를 3D 로, 지점표) · 단면 · 거더 배치 · 바닥판·부대시설 · 수량(준비 중) · 교대·교각(PIER 로 가는 버튼) · 철근(REBAR 로). 계산 엔진 없음(그리기용 기하만). three.js r128 은 화면이 스스로 받는다(jsdelivr → unpkg → cdnjs), 궤도 조작은 자체 구현. 운영(`layout_body.js`)은 그대로.
 
 ### 2026-11-30
 - **MacroBEAM 엔진 결함 수정 — 자유 절점이 둘 이상인 연속보(두 경간 내민보 · 다경간 캔틸레버 · 안쪽 Free + 끝 Free)의 반력 · 모멘트가 틀리던 것** · `beam_engine.js` (Cross: ① 측방변위 모드의 분배에 내민 경간 하중 Sq · Sm 이 다시 들어가던 것 ② 자유단이 i 쪽인 내민 경간의 하중 · 끝 절점하중이 가상일에서 빠지던 것) + `beam_multi.js` · `beam_formula.js` 의 엔진 `?v=3` · `tools/check_beam_multi.js` ⑪ 정역학 · ⑫ 무작위 300개 ↔ `beam_ref.js` · **운영 파일(엔진은 테스트본이 따로 없다) — MacroBEAM 메뉴는 지금 빠져 있음** — 예: 롤러 · 핀 · 자유 · 자유에서 R_A 789 kN(정답 19.1). 수정 전 무작위 600개 중 51개가 독립 골조 엔진과 달랐고, 수정 후 600개 모두 2e-10 이내. 기존 검사 `check_beam` 890/890 · `check_beam_multi` 48/48. macroFAST 에서 PHP 로 옮기다 찾음(macroFAST `docs/DESIGN.md` 13.7).
