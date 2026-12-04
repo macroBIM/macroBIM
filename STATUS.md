@@ -361,6 +361,7 @@ git status --short     # 비어 있어야 한다
 **맨 위가 최신.** 한 줄에 하나: 날짜 · 커밋 · 무엇이 · 어디까지(테스트/운영).
 
 ### 2026-12-04
+- **BriBIM 도구줄 단추를 PLATE3D 와 같은 크기로** · `design` main `af95dc7` (`bribim/bribim.js`) · **테스트(/dev/ BriBIM)** — 사용자 「plate3d 에 있는 버튼 크기랑 같게」. File · View = 폭 102px · 12px · 굵기 600 · 대문자 아님 · 작은 세모(`plate_builder_test.js` 의 `.fmenu > button` 값 그대로), Example 도 102px, 펼침 목록 줄(안쪽 여백 11×13 · 12.5px · 최소 폭 200)도 같은 값. 층 켜고 끄기 칸은 원래 같은 값이라 그대로.
 - **BriBIM 입력 창 : 입력칸 왼쪽 · 그림 오른쪽** · `design` main `a29b1eb` (`bribim/bribim.js`) · **테스트(/dev/ BriBIM)** — 사용자 「세부 데이터 입력에서 입력창을 왼쪽에」. 창 4개(선형 · 거더 단면 · 거더 배치 · 바닥판·부대시설) 모두 좌우를 바꿨다. 내용 · 계산은 그대로.
 - **BriBIM 목록 머리줄을 PLATE3D 와 같은 구성으로** · `design` main `467dcb4` (`bribim/bribim.js` `sect()` · `ICON_FOLD`) · **테스트(/dev/ BriBIM)** — 사용자 「메뉴에 화살표 아이콘도 · 똑같은 구성을 쓰면 되잖아」. ▾ 글자 대신 PLATE3D 의 동그라미 안 화살표(같은 SVG) · 이름 · (개수) · — 도움말, 접히면 화살표가 옆으로 돈다. **머리줄 전체가 접기 단추**(전에는 화살표만 접기, 제목은 입력 창)이고, 입력 창은 그 아래 **줄**을 눌러 연다 — PLATE3D 의 「머리줄 = 접기 · 줄 = 미리보기」와 같다.
 - **BriBIM 에 PLATE3D 와 같은 바깥 틀** · `design` main `dd8da4b` (`bribim/bribim.js` `.bb-root`) · **테스트(/dev/ BriBIM)** — 사용자 「plate3d 는 회색 배경의 바깥 사각형이 있는데 bribim 은 없다」. 도구줄 · 목록 · 3D 를 옅은 회색(`#f8fafc`) 바탕 · 테두리(`#e3e6ea`) · 둥근 모서리 8px · 안쪽 여백 12px 인 틀 하나로 감쌌다(PLATE3D iframe 틀과 같은 값). 높이는 그대로 창 아래 끝까지.
