@@ -312,7 +312,7 @@ git status --short     # 비어 있어야 한다
 - **철근 자동배치 창 (계획서 증빙 예제 · 2026-11-19 ~)** — 이 창이 고치는 파일은 셋뿐이다:
   `design/rebar_srv/rebar_server.js` (main · 서버 엔진 화면) · `macroRebar` 저장소(PHP 엔진 · `docs/tbeam/`) · 이 파일의 「기록」.
   **PIER · PLATE3D 는 안 건드린다.** 다른 창이 `rebar_server.js` 를 고쳐야 하면 먼저 `git pull` 하고 그 함수만 고친다.
-  2026-12-03 부터 이 창이 **BriBIM** 도 만든다 — `design/bribim/` (main) 과, dev `layout_body_test.js` 안의 **BriBIM 세 군데**(상단 메뉴 한 줄 · `page-bribim` 칸 · `ensureBribim`)만.
+  2026-12-03 부터 이 창이 **DARI3D**(12-06 까지 이름은 BriBIM) 도 만든다 — `design/dari3d/` (main) 과, dev `layout_body_test.js` 안의 **DARI3D 세 군데**(상단 메뉴 한 줄 · `page-bribim` 칸 · `ensureBribim`)만.
   dev 의 그 파일은 PIER 창도 고친다(`bim_pier_dev.js?v=`) — 서로 다른 줄이라 `pull --rebase` 로 합쳐진다. 하부(교대 · 교각)는 PIER 창이 그대로 맡는다.
 
 ---
@@ -361,6 +361,7 @@ git status --short     # 비어 있어야 한다
 **맨 위가 최신.** 한 줄에 하나: 날짜 · 커밋 · 무엇이 · 어디까지(테스트/운영).
 
 ### 2026-12-06
+- **이름을 BriBIM 에서 DARI3D 로 바꿈** · `design` main `2464fa8` (새 파일 `dari3d/dari3d.js`) · `402e193` (옛 `bribim/` 지움) + dev `59388d9` (`layout_body_test.js` 상단 메뉴 · 쪽 제목 · `page-dari3d` · `ensureDari3d`) · **테스트(/dev/ DARI3D)** — 사용자 「이름을 bribim 말고 DARI3D 로 하기로 했어」. 바뀐 것 : 메뉴 · 제목 글자, 파일 길(`design/dari3d/dari3d.js`), 들머리(`window.DARI3D`), 쪽 id(`dari3d`), 저장 키(`dari3d.model.v3` — 옛 `bribim.model.v3 · v2` 도 읽는다), 내려받는 파일 이름(`dari3d_….json`). 화면 · 계산은 그대로. **아래 기록의 「BriBIM」 · `design/bribim/` 은 모두 지금의 DARI3D · `design/dari3d/` 다**(옛 줄은 고치지 않았다).
 - **BriBIM 선형 입력을 ALine 방식으로** · `design` main `9be5394` (`bribim/bribim.js`) · **테스트(/dev/ BriBIM) — 화면만(서버 엔진 없음)** — 사용자 「선형 입력 방법을 aline 방식으로 · 그림이 꽉 차고 그 밑으로 입력이 표처럼 · 변수 포함해서」. 근거 = 사용자 Google Drive 의 `ALine_사용설명서_20060608.pdf`(ARoad2015 본 매뉴얼 185MB 는 글자가 안 읽혔다). ① **평면** : BP · IP… · EP 의 X · Y 좌표 + IP 마다 반경 R · 크로 A1 · A2 → 직선 · 크로소이드 · 원곡선을 이어 만든다(비대칭 크로소이드 포함, 교각 · TL · Ls · Lc · BTC/BC/EC/ETC 계산표). 검산 : R 600 · A 250 · 교각 50° 에서 EP 좌표가 넣은 값과 0.1 mm 안, 단곡선 TL = R·tan(Δ/2) 일치. 좌표 읽는 법은 고를 수 있다(기본 X = 북 · Y = 동 **— ALine 이 실제로 어느 쪽인지는 그림을 못 봐서 확인 못 함**). ② **종단** : VIP 의 Station · ELEV. · 곡선길이(포물선, BVC · EVC 계산). ③ **편경사** : 좌 · 우 따로 Station–% 표, 「반대쪽과 동일 · 대칭」 단추. 값 = 중심에서 바깥으로 오르면 +. ④ **교량** : 시점 측점(A1) · 지간 구성 · 교폭 — 교량은 선형 위 그 측점에 놓인다. 창 = 탭 4개(평면 선형 · 종단 계획고 · 편경사 · 교량·지점), **위에 그림(칸 크기에 맞춰 그림) · 아래에 표**. 표는 줄 추가/삭제 · Enter 로 아래 칸 · **엑셀 여러 칸 붙여 넣기**. 3D 는 A1 을 원점 · 그 방향을 +x 로 돌려 그리고, 바닥판은 측점마다의 편경사로 비틀린다. 넣은 값이 안 맞아도 멈추지 않는다(곡선 겹침 · 크로소이드가 교각보다 김 → 줄여 잇고 계산표에 한 줄 적음). 저장 키 `bribim.model.v3` — 옛 v2 값 · 옛 .json(원곡선 하나 · 일정 경사)은 읽을 때 ALine 꼴로 바꾼다(지점 좌표가 옛 식과 같음을 확인). Example = R 600 · A 250 · 종단곡선 160 m · 편경사 −2 → ±4 %. **아직 없음** : 난형(R2 · AE) · 3차 포물선(철도) · 여러 선형(확폭) · RP/RD 파일 읽기 · Broken Chain · 사각.
 - **BriBIM 지점 이름표가 깊이를 따른다** · `design` main `067aa2e` (`bribim/bribim.js` `label()`) · **테스트(/dev/ BriBIM)** — 사용자 「글자가 맨 뒤로 · 회전했을 때 교량 아래에 · 아래로 돌리면 글자가 먼저 보이게」. 이름표를 늘 맨 앞에 그리던 것(`depthTest:false` · `renderOrder 10`)을 빼고 깊이 검사를 켰다 → 위에서 보면 교량이 이름표를 가리고, 아래에서 보면 이름표가 교량 앞에 온다. 위치(지점 선 아래 끝)는 12-05 그대로.
 
