@@ -312,7 +312,7 @@ git status --short     # 비어 있어야 한다
 - **철근 자동배치 창 (계획서 증빙 예제 · 2026-11-19 ~)** — 이 창이 고치는 파일은 셋뿐이다:
   `design/rebar_srv/rebar_server.js` (main · 서버 엔진 화면) · `macroRebar` 저장소(PHP 엔진 · `docs/tbeam/`) · 이 파일의 「기록」.
   **PIER · PLATE3D 는 안 건드린다.** 다른 창이 `rebar_server.js` 를 고쳐야 하면 먼저 `git pull` 하고 그 함수만 고친다.
-  2026-12-03 부터 이 창이 **DARI3D**(12-06 까지 이름은 BriBIM) 도 만든다 — `design/dari3d/` (main) 과, dev `layout_body_test.js` 안의 **DARI3D 세 군데**(상단 메뉴 한 줄 · `page-bribim` 칸 · `ensureBribim`)만.
+  2026-12-03 부터 이 창이 **DARI3D**(12-06 까지 이름은 BriBIM) 도 만든다 — `design/dari3d/` (main) 과, dev `layout_body_test.js` 안의 **DARI3D 세 군데**(상단 메뉴 한 줄 · `page-dari3d` 칸 · `ensureDari3d`)만.
   dev 의 그 파일은 PIER 창도 고친다(`bim_pier_dev.js?v=`) — 서로 다른 줄이라 `pull --rebase` 로 합쳐진다. 하부(교대 · 교각)는 PIER 창이 그대로 맡는다.
 
 ---
