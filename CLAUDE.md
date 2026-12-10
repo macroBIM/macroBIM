@@ -53,4 +53,6 @@ git push origin HEAD:main
 | 지금 어디까지 갔나 · 창마다 매번 할 것 | [`STATUS.md`](STATUS.md) |
 | PLATE3D 전반 · 테스트본/운영본 분리 · 포맷 잠금 | [`plate3d/README.md`](plate3d/README.md) |
 | 시트 문법 | [`plate3d/DATA_SCHEMA.md`](plate3d/DATA_SCHEMA.md) |
+| PLATE3D 엔진을 맡았던 창의 인계 — 역할 · 잰 숫자 · 사용자 결정 · 남은 일 | [`plate3d/HANDOFF_PLATE3D.md`](plate3d/HANDOFF_PLATE3D.md) |
+| 사이트 화면을 맡았던 창의 인계 | `design/HANDOFF_SITE.md` (다른 저장소) |
 | 테스트 → 운영 동기화 | `design/SYNC.md` (다른 저장소) |
