@@ -319,6 +319,9 @@ git status --short     # 비어 있어야 한다
   **PIER · PLATE3D 는 안 건드린다.** 다른 창이 `rebar_server.js` 를 고쳐야 하면 먼저 `git pull` 하고 그 함수만 고친다.
   2026-12-03 부터 이 창이 **DARI3D**(12-06 까지 이름은 BriBIM) 도 만든다 — `design/dari3d/` (main) 과, dev `layout_body_test.js` 안의 **DARI3D 세 군데**(상단 메뉴 한 줄 · `page-dari3d` 칸 · `ensureDari3d`)만.
   dev 의 그 파일은 PIER 창도 고친다(`bim_pier_dev.js?v=`) — 서로 다른 줄이라 `pull --rebase` 로 합쳐진다. 하부(교대 · 교각)는 PIER 창이 그대로 맡는다.
+  **이 일을 이어받는 창은 `macroRebar/HANDOFF.md` 부터 읽는다** (2026-12-10, 비공개 저장소 — 창에 안 붙어 있으면 `add_repo` 로 `macroBIM/macroRebar`).
+  역할 · 사용자가 정한 원칙 · 배포(엔진은 사용자가 서버 pull 을 해야 나간다) · CAF 이론 정리 · 시험하는 법 · 남은 일이 거기 있다.
+  지금 : 화면 `design` main `5c3a624` 까지 배포 끝 · 엔진은 실서버가 `macroRebar` `5d04b2b` 까지만 받았다(절곡부 주머니 `0d1a5a4` 는 **pull 한 번 더**).
 
 ---
 
@@ -368,6 +371,9 @@ git status --short     # 비어 있어야 한다
 ### 2026-12-10
 - **PIER: 인계 문서** · macroPIER `5edd647` `HANDOFF.md` (+ README 갱신) · 이 파일 「PIER — 지금 어디까지」 머리에 인계 안내 · **문서만** — 사용자 요청: 「작업한 내용과 역할 등 저장해 다른 창에서 인계받게」.
 - **design: 사이트 화면 담당 창 인계 `HANDOFF_SITE.md`** · `design` `a24d921` — 역할(레이아웃 · 스타일 · 배포) · 한 일 · 사용자 결정 · 이어받는 법 · 남은 일. design `CLAUDE.md` 에서 연결.
+
+### 2026-12-10
+- **철근 자동배치 · DARI3D 창 인계 문서** · `macroRebar` main `443c843` (`HANDOFF.md` · `docs/tbeam/reg/` 회귀 · 화면 시험 도구) · 운영/테스트 변화 없음 — 사용자 「니가 작업한 내용과 역할 등 저장해 다른창에서 인계받게」. 위 「지금 누가 무엇을 잡고 있나」의 철근 자동배치 창 항목에 가리킴을 넣었다
 
 ### 2026-12-09
 - **REBAR PARA [과정] 재생 : 종방향 철근의 움직임이 눈에 보이게** · `design` main `5c3a624` (`rebar_srv/rebar_server.js` `playProcess`) · **테스트(/dev/ REBAR PARA) · 엔진 변경 없음** — 사용자 「절곡철근 위치에 종방향 철근이 자리잡는 모습이 너무 약한데 시각적으로 이동하는 모습을 볼 수 있게」. 되돌아가 다시 푸는 구간을 화면에서 자름(절곡부 예제 9 → 4걸음, 슬래브 60 → 21걸음) · 걸음마다 시간(거리에 비례) · 시작 자리(점선) · 지나온 길(주황 선) · 움직이는 철근 강조 · 가는 곳 고리 · J 판은 먼 구석으로. 그리는 것만 바꿨다(풀이 · 기록은 그대로)
