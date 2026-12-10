@@ -282,7 +282,12 @@ git status --short     # 비어 있어야 한다
 | **PIER (/dev/)** | `bim_pier_dev.js` (`?v=27`) ← design **dev** `layout_body_test.js` | 운영에 없는 것: 자체 기호 체계 · 배근 1단계(2026-11-19). `/dev/` 에서 확인한 뒤 `bim_pier.js` 로 다시 승격 |
 
 
-### PIER — 지금 어디까지 (2026-11-19 · 운영은 11-16 2차 승격본 · `/dev/` 는 배근 1단계까지)
+### PIER — 지금 어디까지 (2026-12-10 · 운영은 11-16 2차 승격본 · `/dev/` 는 배근 1~6장 · `?v=27`)
+
+> **PIER 를 이어받는 창: 비공개 `macroBIM/macroPIER` 의 [`HANDOFF.md`](https://github.com/macroBIM/macroPIER/blob/main/HANDOFF.md) 부터 읽는다**
+> (역할 · 파일 지도 · 배근 입력 구조 · 검사 도구 · 올리는 순서 · 다음 할 일 · 사용자가 원하는 방식). 비공개라 이 세션에 없으면 `add_repo macroBIM/macroPIER`.
+> 역할: PIER 만 (다른 메뉴 파일은 안 건드림, 공용 `bim_draw_test_core.js` · `bim_pier_3d.js` 는 덧붙이기만). 운영 승격은 사용자가 「올려」 할 때만.
+> 다음 차례: **3장 코핑 배근 상세** (사용자 답 대기) → 기초 구간별 간격 · 말뚝 머리 → 배근 2단계 철근 구조도 A3.
 
 - **계산은 전부 서버(비공개).** 원본 `macroBIM/macroPIER`(private) `php/` → push 하면 Actions 가 카페24 `config/pier/`(웹 루트 밖) · `www/pier/api.php` 로 자동 배포(1분). 공개 `bim_pier_dev.js` 에는 계산이 없다 — 입력 · 그리기 · 내려받기만. 지운 JS 는 `macroPIER/ref/` 에 백업, `tools/parity.js` 로 PHP 와 대조(12 경우 일치).
 - **화면 반영은 두 단계**: design dev push → `/dev/` 가 새 `?v=`(1분) + macroBIM main push → GitHub Pages 가 `bim_pier_dev.js`(1~2분). Pages 가 끝나기 전엔 옛 화면. 엔진만 바꾸면 새로고침으로 바로.
@@ -292,7 +297,7 @@ git status --short     # 비어 있어야 한다
 - **미리보기 → 내려받기**: Drawing preview = A3 한 장(정면 · 측면 · 평면 · 단면 A-A · ISO · NOTE · 표제란) → **DXF**(R12, 치수가 DIMENSION — 끌면 값이 따라감). 3D preview → **IFC4**(부재별) · STL. 판매 대비: DXF · IFC 는 서버 한 곳(`pier_compute` 의 dxf · ifc)에서 나간다 — 막을 때 거기서.
 - **도면 작성 기준은 공개 한 벌** `drawing_standard.json` · `DRAWING_STANDARD.md` — PIER 는 거기서 생성한 상수만 쓴다(`macroPIER/tools/sync_standard.js --check`). 치수선은 뷰마다 구조물 외곽에서 첫 줄 10 · 사이 7 (종이 mm × 축척), 값만 표기.
 - **교좌장치는 없다** — 원래 엔진에도 없었다(받침 단차만). 받침 콘크리트까지만 그리고 교좌장치는 나중(사용자 결정).
-- **배근(/dev/ 만, 2026-11-19~)**: Rebar 카드 → 서버 `macroPIER/php/pier_rebar.php` 가 철근을 놓고 재료표 · 3D · IFC(IfcReinforcingBar). 정착·이음은 `pier_lap.php` = 사용자 산정시트(design `mod_rebar_leng.js`)와 같은 식 — 시트를 고치면 `pier_lap.php` 도 고치고 `node tools/lap_parity.js` 로 대조. 2단계: 철근 구조도 A3 · 가공도.
+- **배근(/dev/ 만, 2026-11-19~)**: Rebar 카드 → 서버 `macroPIER/php/pier_rebar.php` 가 철근을 놓고 재료표 · 3D · IFC(IfcReinforcingBar) · 입면 위 철근(Double/Single). 장 번호 1 Common · 2 Anchorage & laps(산정시트 식 `pier_lap.php` = design `mod_rebar_leng.js`, Auto/Edit, 엑셀 샘플 · 붙여 넣기) · 3 Cap(아직 단순 행) · 4 Columns(단 · 다발 · Starter bar · 높이 방향 이음 · 띠철근 구간 · 나선 · 크로스타이) · 5 Footing(방향별 상·하면 · 2Cycle · 끝 처리 · 측면 · 전단) · 6 Result, 소절마다 설명 그림. 구조계산(필요 철근량)은 하지 않는다.
 ---
 
 ## 지금 누가 무엇을 잡고 있나
@@ -361,6 +366,7 @@ git status --short     # 비어 있어야 한다
 **맨 위가 최신.** 한 줄에 하나: 날짜 · 커밋 · 무엇이 · 어디까지(테스트/운영).
 
 ### 2026-12-10
+- **PIER: 인계 문서** · macroPIER `5edd647` `HANDOFF.md` (+ README 갱신) · 이 파일 「PIER — 지금 어디까지」 머리에 인계 안내 · **문서만** — 사용자 요청: 「작업한 내용과 역할 등 저장해 다른 창에서 인계받게」.
 - **design: 사이트 화면 담당 창 인계 `HANDOFF_SITE.md`** · `design` `a24d921` — 역할(레이아웃 · 스타일 · 배포) · 한 일 · 사용자 결정 · 이어받는 법 · 남은 일. design `CLAUDE.md` 에서 연결.
 
 ### 2026-12-09
