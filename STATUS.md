@@ -337,6 +337,7 @@ git status --short     # 비어 있어야 한다
 | **PIER IFC4X3** — 지금 IFC4(Building 구조를 빌려 씀). 교량 구조(IfcBridge)가 필요하면 4X3 로 | `macroPIER/php/pier_ifc.php` 머리말 |
 | **스토어 도면 엔진을 공통 도면 작성 기준으로** — `store/api/wall.php` 의 글자 · 치수선 값을 `drawing_standard.json` 에서 가져오게 (PIER 는 이미 그렇게 한다) | `DRAWING_STANDARD.md` 「누가 쓰나」 |
 | **`/dev/` · 운영 첫 화면 로딩 줄이기** — 2026-11-15 **대부분 했다** (design `01e4927` dev · `44220cd` 운영): Pretendard 를 한글에만(unicode-range) → 첫 화면 1MB → 354KB · `/dev/` 첫 화면의 `?action=stats` 뺌 · `/dev/` 로딩 2.5s → 1.1s. **남은 것** ① ~~`dev/_deploy.php` 다시 올리기~~ 2026-11-15 올림 — `/dev/` 의 `?v=` 가 파일 내용 해시로 붙는 것 확인 ② **2026-11-15 새 `index.html` 을 만들어 사용자에게 줌(FTP 로 덮어쓰기)** — PHP 는 원본 그대로, 스크립트는 `layout_body.js` 하나 · 10분 자동 `?v=` (첫 화면 요청 10개 · 0.6s, PIER 그림 · 3D · PLATE3D 확인). 설명은 `design/SYNC.md`. 이전 메모: 운영 `index.html`(서버 파일, 저장소에 없음, 방문자 수 PHP 가 들어 있다)이 메뉴에서 뺀 화면 스크립트 ~30개 + three.js · Konva(unpkg)를 처음부터 다 받는다 — 메뉴는 GitHub 에서 오므로 동작과는 무관, 첫 방문 속도만의 문제. 할 때는 원본을 FTP 에서 받아 PHP 부분을 지키고 고친다 ③ 탭 로딩 표시가 안 멈춤 — 이 환경에선 재현 안 됨(로드 1.1s 에 끝남). 후보: 카페24 에서 받던 글꼴(이제 안 받음) · Cloudflare 방문통계 스크립트(`cloudflareinsights` beacon) — 사용자 확인 대기 | 이 파일 · 2026-11-15 |
+| **PLATE3D MOTION 구현** — 설계안과 실증은 끝났고 **파서·엔진은 한 줄도 없다**. 1단계는 `ANIM` `BODY` `JOINT` `DRIVE`. 검증은 「`DRIVE` 를 지운 것과 `t=0` 의 STL 다이제스트가 같아야 한다」 | `plate3d/MOTION.md` 8절 · `HANDOFF_MOTION.md` |
 | **테스트 페이지가 `main` 이 아닌 브랜치를 보게 하기** — 검증하려고 올리는 것이 검증 전에 공개된다 | `plate3d/README.md` 「테스트본 / 운영본 분리」 |
 | **철근 절곡 · 곡선 경로 sweep** — 직선 변단면으로 구조물을 먼저 만들어 보고 정한다 | `plate3d/DATA_SCHEMA.md` TAPER |
 | **재질별 비중** — `RHO` 가 강재로 고정이라 슬래브·방호벽도 강재로 잰다 | — |
@@ -369,6 +370,7 @@ git status --short     # 비어 있어야 한다
 **맨 위가 최신.** 한 줄에 하나: 날짜 · 커밋 · 무엇이 · 어디까지(테스트/운영).
 
 ### 2026-12-10
+- **PLATE3D MOTION — 모델을 움직이는 입력체계 설계안 + 실증 하네스** · `plate3d/MOTION.md` · `plate3d/motion/` · `HANDOFF_MOTION.md` (브랜치 `claude/plate3d-mechanical-animation-c7stfn` 의 `ee10358` · `490dac7` · `a4308b6` 에서 옮김) · **설계안일 뿐 — 엔진 변경 0, 파서 0, 운영·테스트 어디에도 안 나간다** — 시트에 구속(조인트)을 적어 한 부품을 몰면 딸린 것이 따라오게 하는 체계. 키워드 8개(1단계는 `ANIM` `BODY` `JOINT` `DRIVE` 넷). 새 좌표계·새 점 이름은 없다 — 조인트 위치는 `measure` 로 읽은 월드 좌표, 축 칸은 `MODULE` 의 PLANE 칸과 같은 규칙(이름이면 축, 숫자면 두 점). **딛고 선 가정은 실측했다** — `buildInstance` 가 부재마다 만드는 `THREE.Group` 의 행렬 자리가 비어 있어서, 거기에 4×4 를 쓰면 형상을 다시 만들지 않고 움직인다. TOWER 575 부재를 63 자세로 돌려 로프↔트롤리 · 로프↔후크시브 · 마스트 이동 · 지브끝단↔이론회전 **전부 0.000000 mm**, 자세 하나 2.03 ms. 하네스는 엔진을 안 고치고 `patch.js` 가 한 줄을 실행할 때마다 찍어낸다. `main` 엔진(13,082 줄)에 그 한 줄의 삽입 지점과 Group 구조가 **아직 그대로** 있는 것은 확인했으나 **`main` 엔진으로 돌려 보지는 않았다**(`crane.js` 좌표가 옛 TOWER 시트 기준). 간섭 · 동역학 확장 검토는 `HANDOFF_MOTION.md` 5절에 요지만.
 - **STATUS 「지금 운영에 나가 있는 것」 PLATE3D 표를 실제에 맞춤** · 문서만 — 표가 `?v=96` · `e8d39dc` 에 머물러 있었다. 실제 운영은 `?v=97` (`macroBIM` `5db1400` · `design` `9878ba7`, 두 핀 모두 97 확인). 테스트 엔진과 운영 엔진은 같다.
 - **PLATE3D 엔진 담당 창 인계 `plate3d/HANDOFF_PLATE3D.md`** · `macroBIM` `e63239d` — 역할 · 한 일 · **잰 숫자(다시 재지 말 것)** · 사용자 결정 · 이어받는 법(승격 · 검사 · 함정) · 남은 일 · macroPIER 를 PHP 로 옮기는 창에 전할 말 넷. `CLAUDE.md` 「자세한 규칙」에서 연결.
 - **PIER: 인계 문서** · macroPIER `5edd647` `HANDOFF.md` (+ README 갱신) · 이 파일 「PIER — 지금 어디까지」 머리에 인계 안내 · **문서만** — 사용자 요청: 「작업한 내용과 역할 등 저장해 다른 창에서 인계받게」.
