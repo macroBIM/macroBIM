@@ -282,12 +282,12 @@ git status --short     # 비어 있어야 한다
 | **PIER (/dev/)** | `bim_pier_dev.js` (`?v=27`) ← design **dev** `layout_body_test.js` | 운영에 없는 것: 자체 기호 체계 · 배근 1단계(2026-11-19). `/dev/` 에서 확인한 뒤 `bim_pier.js` 로 다시 승격 |
 
 
-### PIER — 지금 어디까지 (2026-12-10 · 운영은 11-16 2차 승격본 · `/dev/` 는 배근 1~6장 · `?v=27`)
+### PIER — 지금 어디까지 (2026-12-10 · 운영은 11-16 2차 승격본 · `/dev/` 는 배근 1~6장 · `?v=28`)
 
 > **PIER 를 이어받는 창: 비공개 `macroBIM/macroPIER` 의 [`HANDOFF.md`](https://github.com/macroBIM/macroPIER/blob/main/HANDOFF.md) 부터 읽는다**
 > (역할 · 파일 지도 · 배근 입력 구조 · 검사 도구 · 올리는 순서 · 다음 할 일 · 사용자가 원하는 방식). 비공개라 이 세션에 없으면 `add_repo macroBIM/macroPIER`.
 > 역할: PIER 만 (다른 메뉴 파일은 안 건드림, 공용 `bim_draw_test_core.js` · `bim_pier_3d.js` 는 덧붙이기만). 운영 승격은 사용자가 「올려」 할 때만.
-> 다음 차례: **3장 코핑 배근 상세** (사용자 답 대기) → 기초 구간별 간격 · 말뚝 머리 → 배근 2단계 철근 구조도 A3.
+> 다음 차례: 3장 코핑 상세는 12-10 끝 → **기초 구간별 간격 · 말뚝 머리** → 배근 2단계 철근 구조도 A3.
 
 - **계산은 전부 서버(비공개).** 원본 `macroBIM/macroPIER`(private) `php/` → push 하면 Actions 가 카페24 `config/pier/`(웹 루트 밖) · `www/pier/api.php` 로 자동 배포(1분). 공개 `bim_pier_dev.js` 에는 계산이 없다 — 입력 · 그리기 · 내려받기만. 지운 JS 는 `macroPIER/ref/` 에 백업, `tools/parity.js` 로 PHP 와 대조(12 경우 일치).
 - **화면 반영은 두 단계**: design dev push → `/dev/` 가 새 `?v=`(1분) + macroBIM main push → GitHub Pages 가 `bim_pier_dev.js`(1~2분). Pages 가 끝나기 전엔 옛 화면. 엔진만 바꾸면 새로고침으로 바로.
@@ -297,7 +297,7 @@ git status --short     # 비어 있어야 한다
 - **미리보기 → 내려받기**: Drawing preview = A3 한 장(정면 · 측면 · 평면 · 단면 A-A · ISO · NOTE · 표제란) → **DXF**(R12, 치수가 DIMENSION — 끌면 값이 따라감). 3D preview → **IFC4**(부재별) · STL. 판매 대비: DXF · IFC 는 서버 한 곳(`pier_compute` 의 dxf · ifc)에서 나간다 — 막을 때 거기서.
 - **도면 작성 기준은 공개 한 벌** `drawing_standard.json` · `DRAWING_STANDARD.md` — PIER 는 거기서 생성한 상수만 쓴다(`macroPIER/tools/sync_standard.js --check`). 치수선은 뷰마다 구조물 외곽에서 첫 줄 10 · 사이 7 (종이 mm × 축척), 값만 표기.
 - **교좌장치는 없다** — 원래 엔진에도 없었다(받침 단차만). 받침 콘크리트까지만 그리고 교좌장치는 나중(사용자 결정).
-- **배근(/dev/ 만, 2026-11-19~)**: Rebar 카드 → 서버 `macroPIER/php/pier_rebar.php` 가 철근을 놓고 재료표 · 3D · IFC(IfcReinforcingBar) · 입면 위 철근(Double/Single). 장 번호 1 Common · 2 Anchorage & laps(산정시트 식 `pier_lap.php` = design `mod_rebar_leng.js`, Auto/Edit, 엑셀 샘플 · 붙여 넣기) · 3 Cap(아직 단순 행) · 4 Columns(단 · 다발 · Starter bar · 높이 방향 이음 · 띠철근 구간 · 나선 · 크로스타이) · 5 Footing(방향별 상·하면 · 2Cycle · 끝 처리 · 측면 · 전단) · 6 Result, 소절마다 설명 그림. 구조계산(필요 철근량)은 하지 않는다.
+- **배근(/dev/ 만, 2026-11-19~)**: Rebar 카드 → 서버 `macroPIER/php/pier_rebar.php` 가 철근을 놓고 재료표 · 3D · IFC(IfcReinforcingBar) · 입면 위 철근(Double/Single). 장 번호 1 Common · 2 Anchorage & laps(산정시트 식 `pier_lap.php` = design `mod_rebar_leng.js`, Auto/Edit, 엑셀 샘플 · 붙여 넣기) · 3 Cap(3.1~3.7: 상 · 하면 단마다 범위 · 2Cycle, 스터럽 구간 · 4 다리, 측면, 수평 전단, 단차, 교좌면 보강) · 4 Columns(단 · 다발 · Starter bar · 높이 방향 이음 · 띠철근 구간 · 나선 · 크로스타이) · 5 Footing(방향별 상·하면 · 2Cycle · 끝 처리 · 측면 · 전단) · 6 Result, 소절마다 설명 그림. 구조계산(필요 철근량)은 하지 않는다.
 ---
 
 ## 지금 누가 무엇을 잡고 있나
@@ -370,6 +370,7 @@ git status --short     # 비어 있어야 한다
 **맨 위가 최신.** 한 줄에 하나: 날짜 · 커밋 · 무엇이 · 어디까지(테스트/운영).
 
 ### 2026-12-10
+- **PIER 배근 3장 코핑 상세** · macroPIER `1d64a12`(엔진 `pier_rebar.php`) · 이 커밋(`bim_pier_dev.js`) · design dev `?v=28` · **테스트(/dev/)만** — 사용자 「계획대로 진행」. 3.1 · 3.2 상 · 하면 주철근 단 1~3 (간격/개수 · 2Cycle 사이 철근 · 범위: 전 길이 / 기둥 위 ± 정착길이), 3.3 스터럽 구간(양 끝 → 가운데 대칭) · 2 / 4 다리, 3.4 측면, 3.5 수평 전단철근, 3.6 단차철근(받침 단차 있을 때), 3.7 교좌면 보강 철근망(받침 콘크리트 있을 때). 소절마다 설명 그림. 옛 입력(rows)은 엔진이 바꿔 받아 결과 같음(대조함). 엔진은 운영과 하나지만 운영 화면은 철근을 안 보낸다.
 - **`CLAUDE.md` 에서 `HANDOFF_MOTION.md` 로 가는 줄** · 문서만 — 「자세한 규칙」 표가 `HANDOFF_PLATE3D.md` · `HANDOFF_SITE.md` 는 가리키면서 MOTION 것만 빠져 있었다. 새 창은 `CLAUDE.md` 부터 읽으므로 그 작업이 있다는 것 자체를 못 봤다 — 실제로 인계받은 창이 못 찾았다.
 - **PLATE3D MOTION — 모델을 움직이는 입력체계 설계안 + 실증 하네스** · `plate3d/MOTION.md` · `plate3d/motion/` · `HANDOFF_MOTION.md` (브랜치 `claude/plate3d-mechanical-animation-c7stfn` 의 `ee10358` · `490dac7` · `a4308b6` 에서 옮김) · **설계안일 뿐 — 엔진 변경 0, 파서 0, 운영·테스트 어디에도 안 나간다** — 시트에 구속(조인트)을 적어 한 부품을 몰면 딸린 것이 따라오게 하는 체계. 키워드 8개(1단계는 `ANIM` `BODY` `JOINT` `DRIVE` 넷). 새 좌표계·새 점 이름은 없다 — 조인트 위치는 `measure` 로 읽은 월드 좌표, 축 칸은 `MODULE` 의 PLANE 칸과 같은 규칙(이름이면 축, 숫자면 두 점). **딛고 선 가정은 실측했다** — `buildInstance` 가 부재마다 만드는 `THREE.Group` 의 행렬 자리가 비어 있어서, 거기에 4×4 를 쓰면 형상을 다시 만들지 않고 움직인다. TOWER 575 부재를 63 자세로 돌려 로프↔트롤리 · 로프↔후크시브 · 마스트 이동 · 지브끝단↔이론회전 **전부 0.000000 mm**, 자세 하나 2.03 ms. 하네스는 엔진을 안 고치고 `patch.js` 가 한 줄을 실행할 때마다 찍어낸다. `main` 엔진(13,082 줄)에 그 한 줄의 삽입 지점과 Group 구조가 **아직 그대로** 있는 것은 확인했으나 **`main` 엔진으로 돌려 보지는 않았다**(`crane.js` 좌표가 옛 TOWER 시트 기준). 간섭 · 동역학 확장 검토는 `HANDOFF_MOTION.md` 5절에 요지만.
 - **STATUS 「지금 운영에 나가 있는 것」 PLATE3D 표를 실제에 맞춤** · 문서만 — 표가 `?v=96` · `e8d39dc` 에 머물러 있었다. 실제 운영은 `?v=97` (`macroBIM` `5db1400` · `design` `9878ba7`, 두 핀 모두 97 확인). 테스트 엔진과 운영 엔진은 같다.

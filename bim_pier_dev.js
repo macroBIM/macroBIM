@@ -326,7 +326,8 @@
   function nearestBar(sys, db) { var L = BARS[sys] || BARS.KS, b = L[0][0], e = 1e9; L.forEach(function (x) { var d = Math.abs(x[1] - db); if (d < e) { e = d; b = x[0]; } }); return b; }
   // roles per member: [code, label, Korean (for us — not shown), has layers]
   var RB_ROLES = {
-    cap: [["top", "Top main bars", "상면 주철근", 1], ["bot", "Bottom main bars", "하면 주철근", 1], ["stir", "Stirrups", "스터럽", 0], ["side", "Side bars", "측면 철근", 0]],
+    cap: [["top", "Top main bars", "상면 주철근", 1], ["bot", "Bottom main bars", "하면 주철근", 1], ["stir", "Stirrups", "스터럽", 0], ["side", "Side bars", "측면 철근", 0],
+      ["stir2", "Stirrups, inner hoop", "스터럽 안쪽 고리", 0], ["hsh", "Horizontal shear bars", "수평 전단철근", 0], ["step", "Step bars", "단차철근", 0], ["brg", "Bearing grids", "교좌면 보강", 0]],   // names only — chapter 3 has its own inputs
     col: [["start", "Starter bars", "스타터(기초 정착)", 0], ["main", "Main bars", "주철근", 0], ["tie", "Ties", "띠철근", 0], ["spiral", "Spiral", "나선철근", 0],
       ["tie2", "Ties (inner layers)", "안쪽 단 띠철근", 0], ["cross", "Crossties", "크로스타이", 0]],   // names only — chapter 4 has its own inputs
     fdn: [["bx", "Bottom, transverse", "하면 교축직각", 0], ["by", "Bottom, longitudinal", "하면 교축", 0], ["tx", "Top, transverse", "상면 교축직각", 0], ["ty", "Top, longitudinal", "상면 교축", 0],
@@ -334,14 +335,30 @@
   };
   // default values (the "Default values" button and a new pier) — common starting values only, not a design;
   // KS names, other standards take the nearest diameter.
-  var RB_DEFAULT = { cap: { top: ["D29", 150, 1], bot: ["D29", 150, 1], stir: ["D16", 150], side: ["D16", 250] } };
   function kb(sys, b) { return sys === "KS" ? b : nearestBar(sys, barDia("KS", b)); }
-  function defaultRows(sys) {
-    var rows = [];
-    ["cap"].forEach(function (m) { RB_ROLES[m].forEach(function (r) {
-      var v = RB_DEFAULT[m][r[0]]; rows.push({ m: m, r: r[0], bar: kb(sys, v[0]), q: "s", v: v[1], ly: v[2] || 1 });
-    }); });
-    return rows;
+  // cap (chapter 3): main-bar layers, top and bottom ([0] = outer layer). Range: full length, or over the columns ± ext (0 = development length).
+  // bar2 = 2nd cycle (extra bars between the bars of the layer). Stirrup zones run from both ends toward the centre (mirrored), L 0 = the rest.
+  // Step bars act only with bearing steps, bearing grids only with pedestals.
+  function capLayer(sys, bar, v) { return { bar: kb(sys, bar), q: "s", v: v, bar2: "", rng: "full", ext: 0 }; }
+  function defaultCap(sys) {
+    return { top: [capLayer(sys, "D29", 150)], bot: [capLayer(sys, "D29", 150)],
+      stir: { bar: kb(sys, "D16"), legs: 2, zones: [{ L: 0, s: 150 }] },
+      side: { on: true, bar: kb(sys, "D16"), s: 250 }, hsh: { on: false, bar: kb(sys, "D13"), sx: 600, every: 1 },
+      step: { on: true, bar: kb(sys, "D16"), s: 200 }, brg: { on: true, bar: kb(sys, "D13"), s: 100, n: 2, pitch: 100, ext: 150 } };
+  }
+  // the older single-row form (rows: cap top · bot · stir · side) → chapter 3
+  function capFromRows(rows, sys) {
+    var K = defaultCap(sys), g = {}; (rows || []).forEach(function (r) { if (r.m === "cap") g[r.r] = r; });
+    ["top", "bot"].forEach(function (k) { var r = g[k]; if (!r) return; K[k] = []; if (!r.bar) return; for (var i = 0; i < (r.ly || 1); i++) K[k].push({ bar: r.bar, q: r.q, v: r.v, bar2: "", rng: "full", ext: 0 }); });
+    if (g.stir) { if (g.stir.bar) { K.stir.bar = g.stir.bar; if (g.stir.q === "s") K.stir.zones = [{ L: 0, s: g.stir.v }]; } else K.stir.bar = ""; }
+    if (g.side) { K.side.on = !!g.side.bar; if (g.side.bar) K.side.bar = g.side.bar; if (g.side.q === "s") K.side.s = g.side.v; }
+    return K;
+  }
+  function capBars(K) {
+    if (!K) return []; var o = [];
+    ["top", "bot"].forEach(function (k) { K[k].forEach(function (x) { if (x.bar) o.push(x.bar); if (x.bar2) o.push(x.bar2); }); });
+    if (K.stir.bar) o.push(K.stir.bar); ["side", "hsh", "step", "brg"].forEach(function (k) { if (K[k].on && K[k].bar) o.push(K[k].bar); });
+    return o;
   }
   // columns (chapter 4): main-bar layers · starter bars · splices along the height · ties (zones) · crossties.
   // Zone length L: -1 = L0 auto (max(section, height/6, 450)), 0 = the rest, else mm. 0 elsewhere = auto.
@@ -376,7 +393,7 @@
     return { on: false, line: "double", cover: { cap: 60, col: 75, fdn: 100 }, stock: 12000,
       lap: { sys: "KS", std: "gujo", fck: 30, fy: 400, mode: "auto", grade: "B",
         calc: { cover: 50, ctc: 125, ktr: 0, lam: 1, way: "equ", phic: 0.65, eta1: 1, K: 0, lamTr: 0, p: 0, a1: 1, a6: 1, asreq: 1, asprov: 1 }, table: {} },
-      rows: defaultRows("KS"), col: defaultCol("KS"), fdn: defaultFdn("KS") };
+      rows: [], cap: defaultCap("KS"), col: defaultCol("KS"), fdn: defaultFdn("KS") };
   }
   function newPier(name) {
     return {
@@ -442,20 +459,90 @@
       s += B("M165,82 L235,82", "Ls") + B("M222,85 L290,85", "Ls") + M(222, 92, 235, 92, "Ls") + T(229, 103, "lap", "Ls", "middle");
       return S(300, 108, s);
     };
-    // 3 Cap — half elevation + section A-A
-    F.cap = function () {
-      var s = C("M10,15 L185,15 L185,85 L180,85 L180,112 L130,112 L130,85 L110,85 L50,50 L10,50 Z");
-      s += "<line class='cl' x1='185' y1='6' x2='185' y2='116'/>" + T(185, 5, "CL", "", "middle");
-      var st = ""; [28, 40, 52, 64, 76, 88, 100, 112, 126, 140, 154, 168, 180].forEach(function (x) { st += stir(x); }); s += B(st, "stir", "rt");
-      s += B("M72,55 L185,55 M93,67 L185,67", "side", "rb rs");
-      s += B("M16,44 L16,21 L185,21", "top") + B("M20,34 L20,44 L50,44 L110,79 L185,79", "bot");
-      s += T(95, 125, "Elevation (half)", "", "middle");
-      s += C("M215,15 L285,15 L285,85 L215,85 Z") + B("M221,21 L279,21 L279,79 L221,79 Z", "stir", "rt");
-      [226, 238, 250, 262, 274].forEach(function (x) { s += D(x, 26, "top") + D(x, 74, "bot"); });
-      [43, 57].forEach(function (y) { s += D(226, y, "side") + D(274, y, "side"); });
-      s += T(250, 100, "Section", "", "middle");
-      s += G(289, 21, "3.1", "top") + G(289, 34, "3.3", "stir") + G(289, 47, "3.4", "side") + G(289, 69, "3.2", "bot");
-      return S(312, 130, s);
+    // 3 Cap — half elevation (left end → centre line) + section. CAP = outline, column under the haunch.
+    var CAP = "M10,15 L185,15 L185,85 L180,85 L180,112 L130,112 L130,85 L110,85 L50,50 L10,50 Z";
+    function capBase() { return C(CAP) + "<line class='cl' x1='185' y1='6' x2='185' y2='120'/>" + T(185, 5, "CL", "", "middle"); }
+    // 3.1 · 3.2 main-bar layers. The face being edited is drawn in colour, the other face dashed.
+    F.capMain = function (face) {
+      var top = face === "top", s = capBase(), tk = function (k) { return top ? k : ""; }, bk = function (k) { return top ? "" : k; };
+      var tc = top ? "rb" : "rq", bc = top ? "rq" : "rb";
+      s += B("M16,44 L16,21 L185,21", tk("L1"), tc) + B("M100,27 L185,27", tk("L2"), tc + (top ? " rm" : ""));
+      s += B("M20,34 L20,44 L50,44 L110,79 L185,79", bk("L1"), bc) + B("M104,73 L185,73", bk("L2"), bc + (top ? "" : " rm"));
+      s += B("M130,8 L130,118", "rng", "rq");
+      if (top) s += M(100, 10, 130, 10, "ext") + T(96, 13, "ld or +mm", "ext", "end");
+      else s += M(104, 95, 130, 95, "ext") + T(100, 98, "ld or +mm", "ext", "end");
+      s += T(134, 123, "column face", "rng");
+      s += C("M215,15 L285,15 L285,85 L215,85 Z") + B("M221,21 L279,21 L279,79 L221,79 Z", "", "rt");
+      var y1 = top ? 26 : 74, y2 = top ? 32 : 68, k1 = "L1", k2 = "L2";
+      [226, 238, 250, 262, 274].forEach(function (x) { s += D(x, y1, k1); });
+      [232, 244, 256, 268].forEach(function (x) { s += "<circle class='rh' data-k='c2' cx='" + x + "' cy='" + y1 + "' r='2'/>"; });
+      [226, 250, 274].forEach(function (x) { s += D(x, y2, k2, "rd rm"); });
+      [226, 238, 250, 262, 274].forEach(function (x) { s += D(x, top ? 74 : 26, "", "rd rg", 2); });
+      s += G(289, y1 - 5, "1", "L1") + G(289, y2 - 5 + (top ? 3 : -3), "2", "L2");
+      s += T(95, 136, "Elevation (half)", "", "middle") + T(250, 100, "Section", "", "middle") + T(216, 112, "◦ 2nd cycle", "c2");
+      return S(312, 140, s);
+    };
+    // 3.3 stirrups — zones from each end toward the centre, mirrored about CL; 4 legs = inner hoop
+    F.capStir = function (legs) {
+      var s = capBase(), d1 = "", d2 = "", x;
+      for (x = 16; x <= 64; x += 8) d1 += stir(x);
+      for (x = 80; x <= 176; x += 16) d2 += stir(x);
+      s += B("M16,21 L185,21 M20,44 L50,44 L110,79 L185,79", "", "rq") + B(d1, "z1", "rt") + B(d2, "zr", "rt");
+      s += B("M16,118 L16,122 L66,122 L66,118", "z1", "brace") + T(41, 133, "Zone 1 · @100", "z1", "middle");
+      s += B("M74,118 L74,122 L184,122 L184,118", "zr", "brace") + T(129, 133, "Rest · @200", "zr", "middle");
+      s += M(16, 8, 66, 8, "z1") + T(70, 11, "from the end", "z1");
+      s += C("M215,15 L285,15 L285,85 L215,85 Z") + B("M221,21 L279,21 L279,79 L221,79 Z", "legs", "rt");
+      s += B("M240,21 L260,21 L260,79 L240,79 Z", legs === 4 ? "legs" : "", legs === 4 ? "rt" : "rq");
+      [226, 238, 250, 262, 274].forEach(function (v) { s += D(v, 26, "", "rd rg", 2) + D(v, 74, "", "rd rg", 2); });
+      s += T(250, 100, legs === 4 ? "4 legs" : "2 legs", "legs", "middle") + T(250, 112, "mirrored about CL", "", "middle");
+      return S(312, 140, s);
+    };
+    // 3.4 side bars — both faces, between the top and bottom bars
+    F.capSide = function () {
+      var s = capBase();
+      s += B("M16,21 L185,21 M20,44 L50,44 L110,79 L185,79", "", "rq");
+      s += B("M16,35 L185,35 M62,52 L185,52 M88,67 L185,67", "side", "rb rs");
+      s += C("M215,15 L285,15 L285,85 L215,85 Z") + B("M221,21 L279,21 L279,79 L221,79 Z", "", "rt");
+      [226, 238, 250, 262, 274].forEach(function (v) { s += D(v, 26, "", "rd rg", 2) + D(v, 74, "", "rd rg", 2); });
+      [38, 50, 62].forEach(function (y) { s += D(225, y, "side") + D(275, y, "side"); });
+      s += M(240, 38, 240, 50, "sv") + T(244, 47, "@", "sv");
+      s += T(95, 136, "Elevation (half)", "", "middle") + T(250, 100, "Section", "", "middle");
+      return S(312, 140, s);
+    };
+    // 3.5 horizontal shear bars — across the width at the side-bar levels, hooked around the side bars
+    F.capHsh = function () {
+      var s = capBase(), x;
+      s += B("M16,35 L185,35 M62,52 L185,52 M88,67 L185,67", "", "rq");
+      for (x = 28; x <= 180; x += 24) s += D(x, 35, "hsh");
+      for (x = 100; x <= 180; x += 24) s += D(x, 67, "hsh");
+      s += M(28, 28, 52, 28, "sx") + T(56, 31, "@ along the cap", "sx");
+      s += T(64, 60, "every 2nd level", "every");
+      s += C("M215,15 L285,15 L285,85 L215,85 Z") + B("M221,21 L279,21 L279,79 L221,79 Z", "", "rt");
+      [38, 50, 62].forEach(function (y) { s += D(225, y, "", "rd rg", 2.2) + D(275, y, "", "rd rg", 2.2); });
+      s += B("M225,35 L275,35 M225,35 L230,40 M275,35 L270,40 M225,59 L275,59 M225,59 L230,64 M275,59 L270,64", "hsh", "rx");
+      s += T(95, 136, "Elevation (half)", "", "middle") + T(250, 100, "Section", "", "middle");
+      return S(312, 140, s);
+    };
+    // 3.6 step bars — in a bearing cell that rises above the main top bars
+    F.capStep = function () {
+      var s = C("M10,30 L80,30 L80,12 L150,12 L150,34 L220,34 L220,38 L290,38 L290,95 L10,95 Z");
+      s += B("M16,40 L284,45", "", "rb rm") + T(284, 56, "main top bars (below the lowest cell)", "", "end");
+      s += B("M86,41 L86,18 L144,18 L144,42", "step");
+      s += M(160, 12, 160, 41, "") + T(164, 21, "≥ 100 mm above", "step") + T(164, 30, "the main bars", "step");
+      s += T(115, 8, "raised cell", "", "middle") + T(115, 74, "@ across the width", "ss", "middle");
+      [96, 106, 116, 126, 136].forEach(function (x) { s += D(x, 64, "ss", "rd rg", 1.8); });
+      return S(300, 100, s);
+    };
+    // 3.7 bearing grids — under each pedestal, below the main top bars
+    F.capBrg = function () {
+      var s = C("M10,40 L290,40 L290,110 L10,110 Z") + "<rect class='fcol' x='110' y='18' width='80' height='22'/>" + T(150, 32, "pedestal", "", "middle");
+      s += B("M16,46 L284,46", "", "rb rm") + T(16, 54, "main top bars", "");
+      s += B("M95,55 L205,55", "brg") + B("M95,69 L205,69", "bn");
+      for (var x = 99; x <= 201; x += 10) s += D(x, 59, "bs", "rd", 1.8) + D(x, 73, "bn", "rd", 1.8);
+      s += M(215, 55, 215, 69, "bp") + T(219, 65, "pitch", "bp");
+      s += M(95, 86, 110, 86, "be") + M(190, 86, 205, 86, "be") + T(150, 89, "past the pedestal", "be", "middle");
+      s += T(16, 66, "grid 1", "brg") + T(16, 80, "grid 2", "bn") + T(99, 100, "@ both ways", "bs");
+      return S(300, 114, s);
     };
     // 4.1 Columns — main bars (layers, bundles, face → bar)
     F.colMain = function (circle) {
@@ -1245,7 +1332,7 @@
       if (!rbLens || !rbLens.isConnected) return;
       var R = P().rebar, L = R.lap, ed = L.mode !== "auto";
       var used = {}; R.rows.forEach(function (r) { if (r.bar) used[r.bar] = 1; });
-      colBars(R.col).concat(fdnBars(R.fdn)).forEach(function (b) { used[b] = 1; });
+      capBars(P().noCope ? null : R.cap).concat(colBars(R.col)).concat(fdnBars(R.fdn)).forEach(function (b) { used[b] = 1; });
       var cols = LENS_COLS;
       rbLens.innerHTML = "";
       // tools above the table: copy (for Excel) · back to the calculation
@@ -1327,6 +1414,7 @@
     }
     function cardRebar() {
       var p = P(), R = p.rebar, L = R.lap;
+      if (!R.cap) { R.cap = capFromRows(R.rows, L.sys); R.rows = []; }   // older state: one row per role
       var c = h("div", "pr-card");
       var hd = h("div", "pr-hd", "<span class='pr-ttl'>Rebar</span>");
       var tg = h("label", "pr-bapply"); var ck = h("input"); ck.type = "checkbox"; ck.checked = !!R.on;
@@ -1340,7 +1428,7 @@
       var db0 = h("button", "pr-btn pr-ghost", "&#8634; Default values"); db0.type = "button";
       db0.onclick = function () {
         if (!confirm("Replace every rebar row, the covers and the stock length with the default values?")) return;
-        R.rows = defaultRows(L.sys); R.col = defaultCol(L.sys); R.fdn = defaultFdn(L.sys); R.cover = { cap: 60, col: 75, fdn: 100 }; R.stock = 12000; renderPerPier();
+        R.rows = []; R.cap = defaultCap(L.sys); R.col = defaultCol(L.sys); R.fdn = defaultFdn(L.sys); R.cover = { cap: 60, col: 75, fdn: 100 }; R.stock = 12000; renderPerPier();
       };
       dfl.appendChild(db0);
       dfl.appendChild(h("span", "pr-cap", "The rows start from common values — change them to your design. Nothing here checks the required steel."));
@@ -1382,6 +1470,8 @@
         R.rows.forEach(function (r) { if (r.bar) r.bar = nearestBar(L.sys, barDia(from, r.bar)); });
         var cv = function (b) { return b ? nearestBar(L.sys, barDia(from, b)) : b; }, C = R.col;
         C.layers.forEach(function (x) { x.bar = cv(x.bar); }); C.splices.forEach(function (x) { x.bar = cv(x.bar); }); C.ties.bar = cv(C.ties.bar); C.cross.bar = cv(C.cross.bar);
+        var K = R.cap; ["top", "bot"].forEach(function (k) { K[k].forEach(function (x) { x.bar = cv(x.bar); x.bar2 = cv(x.bar2); }); });
+        K.stir.bar = cv(K.stir.bar); ["side", "hsh", "step", "brg"].forEach(function (k) { K[k].bar = cv(K[k].bar); });
         var F = R.fdn; ["bot", "top"].forEach(function (k) { F[k].forEach(function (r) { r.bar = cv(r.bar); r.bar2 = cv(r.bar2); }); }); F.side.bar = cv(F.side.bar); F.shear.bar = cv(F.shear.bar);
         renderPerPier();
       });
@@ -1448,52 +1538,113 @@
       rbLens = h("div", "pr-rblens"); rbLens.innerHTML = "<p class='pr-cap'>…</p>"; b.appendChild(rbLens);
       // members
       var bars = (BARS[L.sys] || BARS.KS).map(function (x) { return x[0]; });
-      function memberRows(m, title) {
-        var no = chapter(title), k = 0;
-        if (m === "cap") figOpen(FIG.cap());
-        var tb = h("table", "pr-rbtbl"); tb.innerHTML = "<colgroup><col style='width:30%'><col style='width:12%'><col style='width:40%'><col style='width:18%'></colgroup><thead><tr><th></th><th>Bar</th><th>Spacing / count</th><th>" + (m === "cap" ? "Layers" : (m === "col" ? "End zone L0" : "")) + "</th></tr></thead>";
-        var body = h("tbody");
-        RB_ROLES[m].forEach(function (role) {
-          var row = null; R.rows.forEach(function (r) { if (r.m === m && r.r === role[0]) row = r; });
-          if (!row) { row = { m: m, r: role[0], bar: "", q: "s", v: 200, ly: 1 }; R.rows.push(row); }
-          k++; var tr = h("tr"); tr.setAttribute("data-k", role[0]); tr.appendChild(h("td", null, "<span class='no'>" + no + "." + k + "</span>" + role[1]));
-          var td = h("td"), bs = h("select", "pr-sel"); var o0 = h("option", null, "—"); o0.value = ""; bs.appendChild(o0);
-          bars.forEach(function (bn) { var op = h("option", null, bn); op.value = bn; if (row.bar === bn) op.selected = true; bs.appendChild(op); });
-          td.appendChild(bs); tr.appendChild(td);
-          var td2 = h("td"), qs = h("select", "pr-sel pr-q"); [["s", "@"], ["n", "EA"]].forEach(function (o) { var op = h("option", null, o[1]); op.value = o[0]; if (row.q === o[0]) op.selected = true; qs.appendChild(op); });
-          var vi = h("input"); vi.type = "number"; vi.value = row.v; vi.step = row.q === "n" ? "1" : "25"; vi.className = "pr-mono";
-          var un = h("span", "pr-unit", row.q === "n" ? (m === "col" ? "per column" : "") : "mm");
-          td2.appendChild(qs); td2.appendChild(vi); td2.appendChild(un); tr.appendChild(td2);
-          var td3 = h("td");
-          if (m === "col" && role[0] === "tie") {
-            // ties: dense at the top and bottom ends (L0), wider in the middle
-            if (row.ve == null) row.ve = row.v; if (row.le == null) row.le = 0;
-            var ve = h("input"); ve.type = "number"; ve.step = "25"; ve.value = row.ve; ve.className = "pr-mono"; ve.title = "Spacing at the top and bottom ends";
-            vi.title = "Spacing in the middle";
-            var tz = function () { var on = row.q === "s"; ve.style.display = on ? "" : "none"; lbE.style.display = on ? "" : "none"; lbM.style.display = on ? "" : "none"; td3.style.visibility = on ? "" : "hidden"; };
-            var lbE = h("span", "pr-unit", "ends ·"), lbM = h("span", "pr-unit", "middle");
-            td2.insertBefore(ve, vi); td2.insertBefore(lbE, vi); td2.insertBefore(lbM, vi);
-            un.textContent = row.q === "n" ? "per column" : "mm";
-            ve.addEventListener("input", function () { var v = parseFloat(ve.value); if (!isNaN(v) && v > 0) { row.ve = v; custom(); } });
-            var le = h("input"); le.type = "number"; le.step = "50"; le.placeholder = "auto"; le.value = row.le > 0 ? row.le : ""; le.className = "pr-mono";
-            le.title = "Length of each end zone. Empty = auto: max(largest section size, column height / 6, 450)";
-            le.addEventListener("input", function () { var v = parseFloat(le.value); row.le = !isNaN(v) && v > 0 ? v : 0; custom(); });
-            td3.appendChild(le); td3.appendChild(h("span", "pr-unit", "mm"));
-            qs.addEventListener("change", tz); tz();
-          }
-          if (role[3]) { var ls = h("select", "pr-sel"); [1, 2].forEach(function (n) { var op = h("option", null, String(n)); op.value = n; if (row.ly === n) op.selected = true; ls.appendChild(op); }); ls.addEventListener("change", function () { row.ly = +ls.value; custom(); }); td3.appendChild(ls); }
-          tr.appendChild(td3);
-          function custom() { rbChanged(); }
-          bs.addEventListener("change", function () { row.bar = bs.value; custom(); tr.classList.toggle("off", !row.bar); paintLensSoon(); });
-          qs.addEventListener("change", function () { row.q = qs.value; row.v = row.q === "n" ? (m === "col" ? 24 : 12) : 150; vi.value = row.v; un.textContent = row.q === "n" ? (m === "col" ? "per column" : "") : "mm"; custom(); });
-          vi.addEventListener("input", function () { var v = parseFloat(vi.value); if (!isNaN(v) && v > 0) { row.v = v; custom(); } });
-          if (!row.bar) tr.className = "off";
-          body.appendChild(tr);
+      // ── chapter 3: cap ──
+      function capChapter(title) {
+        var p2 = P(), K = R.cap, no = chapter(title), sub = 0;
+        function sh(t) { sub++; b.appendChild(h("div", "pr-rbsub", "<span class='no'>" + no + "." + sub + "</span>" + t)); }
+        // 3.1 / 3.2 main bars — layers 1 to 3, each: bar · spacing or count · 2nd cycle · range
+        function layers(face, label) {
+          var Ls = K[face];
+          sh(label); figOpen(FIG.capMain(face));
+          if (Ls.length) {
+            var t = h("table", "pr-rbtbl pr-rbt2");
+            t.innerHTML = "<colgroup><col style='width:8%'><col style='width:12%'><col style='width:25%'><col style='width:14%'><col style='width:37%'><col style='width:4%'></colgroup>" +
+              "<thead><tr><th>Layer</th><th>Bar</th><th>Spacing / count</th><th>2nd cycle</th><th>Range</th><th></th></tr></thead>";
+            var tb = h("tbody");
+            Ls.forEach(function (Ly, k) {
+              var tr = h("tr"); tr.setAttribute("data-k", "L" + (k + 1)); tr.appendChild(h("td", null, "<span class='no'>" + (k + 1) + "</span>"));
+              var td = h("td"); td.appendChild(barSel(Ly.bar, function (v) { Ly.bar = v; ch(); paintLensSoon(); })); tr.appendChild(td);
+              var tq = h("td"); tq.appendChild(sel([["s", "@"], ["n", "EA"]], Ly.q, function (v) { Ly.q = v; Ly.v = v === "n" ? 12 : 150; renderPerPier(); ch(); }, "pr-q"));
+              tq.appendChild(num(Ly.v, function (v) { Ly.v = v > 0 ? v : (Ly.q === "n" ? 12 : 150); }, "", Ly.q === "n" ? "1" : "25", 64)); tq.appendChild(h("span", "pr-unit", Ly.q === "n" ? "" : "mm")); tr.appendChild(tq);
+              var t2 = fk(h("td"), "c2"); t2.appendChild(barSel(Ly.bar2, function (v) { Ly.bar2 = v; ch(); paintLensSoon(); }, "—")); tr.appendChild(t2);
+              var tr2 = fk(h("td"), "rng"); tr2.appendChild(sel([["full", "Full length"], ["col", "Over the columns"]], Ly.rng, function (v) { Ly.rng = v; renderPerPier(); ch(); }));
+              if (Ly.rng === "col") { var ex = num(Ly.ext, function (v) { Ly.ext = v; }, "ld", "50", 64); ex.title = "Past the column faces, each side. Empty = development length"; fk(ex, "ext"); tr2.appendChild(h("span", "pr-unit", "+")); tr2.appendChild(ex); tr2.appendChild(h("span", "pr-unit", "mm")); }
+              tr.appendChild(tr2);
+              var tx = h("td"); if (k === Ls.length - 1) tx.appendChild(del(function () { Ls.pop(); renderPerPier(); ch(); })); tr.appendChild(tx);
+              tb.appendChild(tr);
+            });
+            t.appendChild(tb); b.appendChild(t);
+          } else b.appendChild(h("div", "pr-rbnone", "None"));
+          if (Ls.length < 3) b.appendChild(add("Add layer", function () {
+            var l = Ls[Ls.length - 1]; Ls.push(l ? { bar: l.bar, q: l.q, v: l.v, bar2: "", rng: "col", ext: 0 } : capLayer(L.sys, "D29", 150)); renderPerPier(); ch();
+          }));
+          figClose();
+        }
+        layers("top", "Top main bars");
+        layers("bot", "Bottom main bars");
+        // 3.3 stirrups — zones from both ends toward the centre
+        sh("Stirrups"); figOpen(FIG.capStir(K.stir.legs));
+        var S1 = K.stir, g3 = h("div", "pr-rbgrid");
+        g3.appendChild(field("Bar", barSel(S1.bar, function (v) { S1.bar = v; ch(); paintLensSoon(); }, "—")));
+        g3.appendChild(fk(field("Legs", sel([[2, "2 (one hoop)"], [4, "4 (outer + inner hoop)"]], S1.legs, function (v) { S1.legs = +v; renderPerPier(); ch(); })), "legs"));
+        b.appendChild(g3);
+        var t3 = h("table", "pr-rbtbl pr-rbt2");
+        t3.innerHTML = "<colgroup><col style='width:9%'><col style='width:45%'><col style='width:42%'><col style='width:4%'></colgroup><thead><tr><th>Zone</th><th>Length from each end</th><th>Spacing</th><th></th></tr></thead>";
+        var tb3 = h("tbody");
+        S1.zones.forEach(function (zn, i) {
+          var tr = h("tr"); tr.setAttribute("data-k", zn.L > 0 ? "z" + Math.min(i + 1, 2) : "zr"); tr.appendChild(h("td", null, "<span class='no'>" + (i + 1) + "</span>"));
+          var tl = h("td"), kind = zn.L > 0 ? "mm" : "rest";
+          tl.appendChild(sel([["mm", "mm"], ["rest", "Rest (middle)"]], kind, function (v) { zn.L = v === "rest" ? 0 : 2000; renderPerPier(); ch(); }));
+          if (kind === "mm") { tl.appendChild(num(zn.L, function (v) { zn.L = v > 0 ? v : 2000; }, "", "100", 80)); tl.appendChild(h("span", "pr-unit", "mm")); }
+          tr.appendChild(tl);
+          var ts = h("td"); ts.appendChild(h("span", "pr-unit", "@")); ts.appendChild(num(zn.s, function (v) { zn.s = v > 0 ? v : 150; }, "", "25", 80)); ts.appendChild(h("span", "pr-unit", "mm")); tr.appendChild(ts);
+          var tx = h("td"); if (S1.zones.length > 1) tx.appendChild(del(function () { S1.zones.splice(i, 1); renderPerPier(); ch(); })); tr.appendChild(tx);
+          tb3.appendChild(tr);
         });
-        tb.appendChild(body); b.appendChild(tb);
+        t3.appendChild(tb3); b.appendChild(t3);
+        if (S1.zones.length < 6) b.appendChild(add("Add zone", function () { var r = -1; S1.zones.forEach(function (z, i) { if (z.L <= 0 && r < 0) r = i; }); S1.zones.splice(r < 0 ? S1.zones.length : r, 0, { L: 2000, s: 100 }); renderPerPier(); ch(); }));
         figClose();
+        // 3.4 side bars
+        sh("Side bars"); figOpen(FIG.capSide());
+        var SD = K.side, g4 = h("div", "pr-rbgrid");
+        g4.appendChild(fk(field("", chk("Use side bars", SD.on, function (v) { SD.on = v; renderPerPier(); ch(); })), "side"));
+        if (SD.on) {
+          g4.appendChild(fk(field("Bar", barSel(SD.bar, function (v) { SD.bar = v; ch(); paintLensSoon(); })), "side"));
+          g4.appendChild(fk(field("Vertical spacing", [h("span", "pr-unit", "@"), num(SD.s, function (v) { SD.s = v > 0 ? v : 250; }, "", "25", 80)], "mm"), "sv"));
+        }
+        b.appendChild(g4);
+        figClose();
+        // 3.5 horizontal shear bars — across the width at the side-bar levels
+        sh("Horizontal shear bars <span class='pr-rbsubk'>at the side-bar levels</span>"); figOpen(FIG.capHsh());
+        var HS = K.hsh, g5 = h("div", "pr-rbgrid");
+        g5.appendChild(fk(field("", chk("Use horizontal shear bars", HS.on, function (v) { HS.on = v; renderPerPier(); ch(); })), "hsh"));
+        if (HS.on) {
+          if (!SD.on) g5.appendChild(h("div", "pr-rbnone", "They hook around the side bars — switch on 3." + (sub - 1) + "."));
+          g5.appendChild(fk(field("Bar", barSel(HS.bar, function (v) { HS.bar = v; ch(); paintLensSoon(); })), "hsh"));
+          g5.appendChild(fk(field("Spacing along the cap", [h("span", "pr-unit", "@"), num(HS.sx, function (v) { HS.sx = v > 0 ? v : 600; }, "", "50", 80)], "mm"), "sx"));
+          g5.appendChild(fk(field("At", sel([[1, "every side-bar level"], [2, "every 2nd level"], [3, "every 3rd level"]], HS.every, function (v) { HS.every = +v; ch(); })), "every"));
+        }
+        b.appendChild(g5);
+        figClose();
+        // 3.6 step bars — only with bearing steps
+        if (p2.bstep && p2.bstep.on) {
+          sh("Step bars <span class='pr-rbsubk'>raised bearing steps</span>"); figOpen(FIG.capStep());
+          var SP = K.step, g6 = h("div", "pr-rbgrid");
+          g6.appendChild(fk(field("", chk("Use step bars", SP.on, function (v) { SP.on = v; renderPerPier(); ch(); })), "step"));
+          if (SP.on) {
+            g6.appendChild(fk(field("Bar", barSel(SP.bar, function (v) { SP.bar = v; ch(); paintLensSoon(); })), "step"));
+            g6.appendChild(fk(field("Spacing", [h("span", "pr-unit", "@"), num(SP.s, function (v) { SP.s = v > 0 ? v : 200; }, "", "25", 80)], "mm"), "ss"));
+          }
+          b.appendChild(g6);
+          figClose();
+        }
+        // 3.7 bearing grids — only with pedestals
+        if (p2.ped && p2.ped.on) {
+          sh("Bearing grids <span class='pr-rbsubk'>under the pedestals</span>"); figOpen(FIG.capBrg());
+          var BG = K.brg, g7 = h("div", "pr-rbgrid");
+          g7.appendChild(fk(field("", chk("Use bearing grids", BG.on, function (v) { BG.on = v; renderPerPier(); ch(); })), "brg"));
+          if (BG.on) {
+            g7.appendChild(fk(field("Bar", barSel(BG.bar, function (v) { BG.bar = v; ch(); paintLensSoon(); })), "brg"));
+            g7.appendChild(fk(field("Spacing (both ways)", [h("span", "pr-unit", "@"), num(BG.s, function (v) { BG.s = v > 0 ? v : 100; }, "", "25", 80)], "mm"), "bs"));
+            g7.appendChild(fk(field("Grids", sel([[1, "1"], [2, "2"], [3, "3"], [4, "4"]], BG.n, function (v) { BG.n = +v; ch(); })), "bn"));
+            g7.appendChild(fk(field("Grid pitch", num(BG.pitch, function (v) { BG.pitch = v > 0 ? v : 100; }, "", "25", 80), "mm"), "bp"));
+            g7.appendChild(fk(field("Past the pedestal", num(BG.ext, function (v) { BG.ext = v; }, "0", "25", 80), "mm"), "be"));
+          }
+          b.appendChild(g7);
+          figClose();
+        }
       }
-      // ── small input helpers for chapters 4 and 5 ──
+      // ── small input helpers for chapters 3 to 5 ──
       function ch() { rbChanged(); }
       function num(val, on, ph, step, w) {
         var i = h("input"); i.type = "number"; i.className = "pr-mono pr-rbin"; i.step = step || "10"; if (w) i.style.width = w + "px";
@@ -1672,7 +1823,7 @@
         figClose();
       }
       function paintLensSoon() { var key = inputKey("rebar"), hit = memoGet("rebar", key); if (hit) paintLens(hit); }
-      if (!p.noCope) memberRows("cap", p.type === "portal" ? "Beam" : "Cap");
+      if (!p.noCope) capChapter(p.type === "portal" ? "Beam" : "Cap");
       colChapter(p.type === "portal" ? "Legs" : "Columns");
       fdnChapter("Footing");
       // result
