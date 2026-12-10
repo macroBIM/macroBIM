@@ -247,10 +247,10 @@ git status --short     # 비어 있어야 한다
 
 | | |
 |---|---|
-| 엔진 | `plate3d/plate_builder.js` · **`?v=96`** |
-| 승격한 커밋 | `e8d39dc` (2026-09-16) — Example 에 에펠탑·인천대교 |
-| 짝이 되는 design 커밋 | `?` — `layout_body.js` 의 `embed.html?v=94` |
-| 테스트 엔진과의 차이 | **없음** — 승격 직후라 두 파일이 같다 |
+| 엔진 | `plate3d/plate_builder.js` · **`?v=97`** |
+| 승격한 커밋 | `5db1400` (2026-11-15) — 뷰가 창 아래까지 꽉 찬다 (16:9 잠금 해제) |
+| 짝이 되는 design 커밋 | `9878ba7` (2026-11-15) — `layout_body.js` 의 `embed.html?v=97` |
+| 테스트 엔진과의 차이 | **없음** — 2026-12-10 `plate_builder.js` 와 `plate_builder_test.js` 가 같음을 확인 |
 
 `?v=` 는 **두 군데**다. `plate3d/embed.html` 의 `plate_builder.js?v=` 와
 `design/layout_body.js` 의 `embed.html?v=`. 한쪽만 올리면 브라우저가 캐시에서
@@ -369,6 +369,7 @@ git status --short     # 비어 있어야 한다
 **맨 위가 최신.** 한 줄에 하나: 날짜 · 커밋 · 무엇이 · 어디까지(테스트/운영).
 
 ### 2026-12-10
+- **STATUS 「지금 운영에 나가 있는 것」 PLATE3D 표를 실제에 맞춤** · 문서만 — 표가 `?v=96` · `e8d39dc` 에 머물러 있었다. 실제 운영은 `?v=97` (`macroBIM` `5db1400` · `design` `9878ba7`, 두 핀 모두 97 확인). 테스트 엔진과 운영 엔진은 같다.
 - **PLATE3D 엔진 담당 창 인계 `plate3d/HANDOFF_PLATE3D.md`** · `macroBIM` `e63239d` — 역할 · 한 일 · **잰 숫자(다시 재지 말 것)** · 사용자 결정 · 이어받는 법(승격 · 검사 · 함정) · 남은 일 · macroPIER 를 PHP 로 옮기는 창에 전할 말 넷. `CLAUDE.md` 「자세한 규칙」에서 연결.
 - **PIER: 인계 문서** · macroPIER `5edd647` `HANDOFF.md` (+ README 갱신) · 이 파일 「PIER — 지금 어디까지」 머리에 인계 안내 · **문서만** — 사용자 요청: 「작업한 내용과 역할 등 저장해 다른 창에서 인계받게」.
 - **design: 사이트 화면 담당 창 인계 `HANDOFF_SITE.md`** · `design` `a24d921` — 역할(레이아웃 · 스타일 · 배포) · 한 일 · 사용자 결정 · 이어받는 법 · 남은 일. design `CLAUDE.md` 에서 연결.
