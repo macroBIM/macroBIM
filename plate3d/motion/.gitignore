@@ -3,3 +3,4 @@ _engine.js
 frames/
 *.mjpg
 *.webm
+package-lock.json
