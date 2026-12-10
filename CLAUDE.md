@@ -55,4 +55,5 @@ git push origin HEAD:main
 | 시트 문법 | [`plate3d/DATA_SCHEMA.md`](plate3d/DATA_SCHEMA.md) |
 | PLATE3D 엔진을 맡았던 창의 인계 — 역할 · 잰 숫자 · 사용자 결정 · 남은 일 | [`plate3d/HANDOFF_PLATE3D.md`](plate3d/HANDOFF_PLATE3D.md) |
 | 사이트 화면을 맡았던 창의 인계 | `design/HANDOFF_SITE.md` (다른 저장소) |
+| PLATE3D 를 **움직이는** 것(MOTION · 간섭)을 맡았던 창의 인계 — 설계안은 아직 구현 전이다 | [`HANDOFF_MOTION.md`](HANDOFF_MOTION.md) |
 | 테스트 → 운영 동기화 | `design/SYNC.md` (다른 저장소) |

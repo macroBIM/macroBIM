@@ -370,6 +370,7 @@ git status --short     # 비어 있어야 한다
 **맨 위가 최신.** 한 줄에 하나: 날짜 · 커밋 · 무엇이 · 어디까지(테스트/운영).
 
 ### 2026-12-10
+- **`CLAUDE.md` 에서 `HANDOFF_MOTION.md` 로 가는 줄** · 문서만 — 「자세한 규칙」 표가 `HANDOFF_PLATE3D.md` · `HANDOFF_SITE.md` 는 가리키면서 MOTION 것만 빠져 있었다. 새 창은 `CLAUDE.md` 부터 읽으므로 그 작업이 있다는 것 자체를 못 봤다 — 실제로 인계받은 창이 못 찾았다.
 - **PLATE3D MOTION — 모델을 움직이는 입력체계 설계안 + 실증 하네스** · `plate3d/MOTION.md` · `plate3d/motion/` · `HANDOFF_MOTION.md` (브랜치 `claude/plate3d-mechanical-animation-c7stfn` 의 `ee10358` · `490dac7` · `a4308b6` 에서 옮김) · **설계안일 뿐 — 엔진 변경 0, 파서 0, 운영·테스트 어디에도 안 나간다** — 시트에 구속(조인트)을 적어 한 부품을 몰면 딸린 것이 따라오게 하는 체계. 키워드 8개(1단계는 `ANIM` `BODY` `JOINT` `DRIVE` 넷). 새 좌표계·새 점 이름은 없다 — 조인트 위치는 `measure` 로 읽은 월드 좌표, 축 칸은 `MODULE` 의 PLANE 칸과 같은 규칙(이름이면 축, 숫자면 두 점). **딛고 선 가정은 실측했다** — `buildInstance` 가 부재마다 만드는 `THREE.Group` 의 행렬 자리가 비어 있어서, 거기에 4×4 를 쓰면 형상을 다시 만들지 않고 움직인다. TOWER 575 부재를 63 자세로 돌려 로프↔트롤리 · 로프↔후크시브 · 마스트 이동 · 지브끝단↔이론회전 **전부 0.000000 mm**, 자세 하나 2.03 ms. 하네스는 엔진을 안 고치고 `patch.js` 가 한 줄을 실행할 때마다 찍어낸다. `main` 엔진(13,082 줄)에 그 한 줄의 삽입 지점과 Group 구조가 **아직 그대로** 있는 것은 확인했으나 **`main` 엔진으로 돌려 보지는 않았다**(`crane.js` 좌표가 옛 TOWER 시트 기준). 간섭 · 동역학 확장 검토는 `HANDOFF_MOTION.md` 5절에 요지만.
 - **STATUS 「지금 운영에 나가 있는 것」 PLATE3D 표를 실제에 맞춤** · 문서만 — 표가 `?v=96` · `e8d39dc` 에 머물러 있었다. 실제 운영은 `?v=97` (`macroBIM` `5db1400` · `design` `9878ba7`, 두 핀 모두 97 확인). 테스트 엔진과 운영 엔진은 같다.
 - **PLATE3D 엔진 담당 창 인계 `plate3d/HANDOFF_PLATE3D.md`** · `macroBIM` `e63239d` — 역할 · 한 일 · **잰 숫자(다시 재지 말 것)** · 사용자 결정 · 이어받는 법(승격 · 검사 · 함정) · 남은 일 · macroPIER 를 PHP 로 옮기는 창에 전할 말 넷. `CLAUDE.md` 「자세한 규칙」에서 연결.
