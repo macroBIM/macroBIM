@@ -56,4 +56,5 @@ git push origin HEAD:main
 | PLATE3D 엔진을 맡았던 창의 인계 — 역할 · 잰 숫자 · 사용자 결정 · 남은 일 | [`plate3d/HANDOFF_PLATE3D.md`](plate3d/HANDOFF_PLATE3D.md) |
 | 사이트 화면을 맡았던 창의 인계 | `design/HANDOFF_SITE.md` (다른 저장소) |
 | PLATE3D 를 **움직이는** 것(MOTION · 간섭)을 맡았던 창의 인계 — 설계안은 아직 구현 전이다 | [`HANDOFF_MOTION.md`](HANDOFF_MOTION.md) |
+| 선형 계산(`macroBIM/macroAlign` — 공개 저장소)을 맡았던 창의 인계 — 입력 체계 · 견준 숫자 · 사용자 결정 · 사이트와 벌어진 곳 | [`HANDOFF_ALIGN.md`](HANDOFF_ALIGN.md) |
 | 테스트 → 운영 동기화 | `design/SYNC.md` (다른 저장소) |
