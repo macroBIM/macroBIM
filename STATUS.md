@@ -372,6 +372,7 @@ git status --short     # 비어 있어야 한다
 
 ### 2026-12-30
 
+- **`3dwork/p51-mustang/post.html` — 유튜브 쇼츠 영상 칸 추가** · 이 커밋 · 글 원본만 — 티스토리 글(/373)에는 이 본문을 HTML 모드로 다시 넣어야 반영된다.
 - **`3dwork/p51-mustang/post.html` — 3D 창을 높이 520 고정 iframe 하나로** · 이 커밋 · 글 원본만 — 티스토리 편집기가 iframe 의 style 을 지워도 크기가 남게 width/height 속성을 같이 적었다. 글 : `https://bridgecodeworks.tistory.com/373`.
 - **`3dwork/p51-mustang/post.html` — 영어 검색어(P-51 Mustang) · 3D 창 높이 바로잡음** · 이 커밋 · 글 원본만 — 티스토리에서 창이 두 배 높이로 나와 `aspect-ratio` 로 바꿨다.
 - **`3dwork/p51-mustang/` — 글 소제목에 검색어 보강 · 대표 이미지 `img/hero.jpg`** · 이 커밋 · 보기 화면은 그대로 — 사용자 「키워드 잘 넣어」.
