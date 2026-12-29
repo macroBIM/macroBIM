@@ -22,6 +22,9 @@
      · a CUT on a skin panel takes away its share of the plate, measured on
        the developed face; one that misses takes nothing.
      · MAT gives a material its own density; one with no MAT row is steel.
+     · the hinge columns of ASSY ... ADD turn the module about an axis through
+       its reference point: along Z it is ROT.Z, and about a skew axis the
+       corners land where arithmetic says.
 
    And the rows that cannot mean anything are refused by row number.
 */
@@ -93,6 +96,16 @@ const CASES = {
   matKg:    sheet(['MAT', 'AL', 2780], ...box, ['SKIN', 'sk', 'AL', T, 'lf'], ...tail('sk')),
   matOther: sheet(['MAT', 'TI', 4.43], ...box, ['SKIN', 'sk', 'AL', T, 'lf'], ...tail('sk')),
 
+  /* a hinge on an ADD row: turn about an axis through the reference point */
+  hingeZ:  sheet(['PLATE', 'pl', 'SM', 12, 'RECT', 'bl', B, H], ['MODULE', 'md.a', 'pl', 'bl', 0, 0, 0, 'XY'],
+                 ['MODULE', 'md.a', 'BASE', 'pl', 'bl'], ['ASSY', 'as.a', 'md.a', 'ADD', 100, 50, 0, 0, 0, 0, 0, 0, 5, 90], ['END']),
+  rotZ:    sheet(['PLATE', 'pl', 'SM', 12, 'RECT', 'bl', B, H], ['MODULE', 'md.a', 'pl', 'bl', 0, 0, 0, 'XY'],
+                 ['MODULE', 'md.a', 'BASE', 'pl', 'bl'], ['ASSY', 'as.a', 'md.a', 'ADD', 100, 50, 0, 0, 0, 90], ['END']),
+  hingeSkew: sheet(['PLATE', 'pl', 'SM', 12, 'RECT', 'bl', B, H], ['MODULE', 'md.a', 'pl', 'bl', 0, 0, 0, 'XY'],
+                 ['MODULE', 'md.a', 'BASE', 'pl', 'bl'], ['ASSY', 'as.a', 'md.a', 'ADD', 100, 50, 0, 0, 0, 0, 1, 1, 0, 180], ['END']),
+  hingeNoDir: sheet(['PLATE', 'pl', 'SM', 12, 'RECT', 'bl', B, H], ['MODULE', 'md.a', 'pl', 'bl', 0, 0, 0, 'XY'],
+                 ['MODULE', 'md.a', 'BASE', 'pl', 'bl'], ['ASSY', 'as.a', 'md.a', 'ADD', 100, 50, 0, 0, 0, 0, 0, 0, 0, 30], ['END']),
+
   /* refused */
   badCount: sheet(HO('s.a', B, H), ['HOLE', 's.b', 'POLY', 'o'].concat(oct(150)),
                  ['LOFT', 'lf', 's.a', 0], ['LOFT', 'lf', 's.b', L], ...tail('lf')),
@@ -141,7 +154,25 @@ const near = (a, b, t) => Math.abs(a - b) <= (t === undefined ? 0.002 : t);
       return { built: window.__b, kg: t ? +t[1] : -1,
                panel: ((document.getElementById('pb-result') || {}).innerText || '').replace(/\n/g, ' | ') };
     }, CASES[k]);
-    R[k] = { kg: b.kg, panel: b.panel, placed: b.built ? b.built.placed : -1,
+    let box3 = null;
+    if (/^hinge|^rotZ/.test(k)) {
+      box3 = await page.evaluate(async () => {
+        const o = URL.createObjectURL.bind(URL);
+        let got = null;
+        URL.createObjectURL = bl => { got = bl; return o(bl); };
+        plateBuilder.exportSTL();
+        await new Promise(r => setTimeout(r, 400));
+        URL.createObjectURL = o;
+        if (!got) return null;
+        const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+        (await got.text()).split('\n').forEach(l => {
+          const m = l.match(/vertex (\S+) (\S+) (\S+)/);
+          if (m) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], +m[i + 1]); hi[i] = Math.max(hi[i], +m[i + 1]); }
+        });
+        return lo.concat(hi).map(v => Math.round(v * 100) / 100);
+      });
+    }
+    R[k] = { kg: b.kg, panel: b.panel, box: box3, placed: b.built ? b.built.placed : -1,
              errors: b.built ? b.built.errors : -1 };
     console.log('  ' + k.padEnd(11) + String(R[k].placed).padStart(5) +
       String(R[k].errors).padStart(5) + String(R[k].kg).padStart(14));
@@ -193,6 +224,15 @@ const near = (a, b, t) => Math.abs(a - b) <= (t === undefined ? 0.002 : t);
      R.matAl.kg + ' vs ' + (R.shell.kg * 2.78 / 7.85).toFixed(3));
   ok(near(R.matKg.kg, R.matAl.kg), 'written in kg/m3 it is the same density', String(R.matKg.kg));
   ok(near(R.matOther.kg, R.shell.kg), 'a material with no MAT row is still steel', String(R.matOther.kg));
+
+  /* ---- hinge ---- */
+  ok(R.hingeZ.box && R.rotZ.box && R.hingeZ.box.join() === R.rotZ.box.join(),
+     'a hinge along Z is ROT.Z: the same box', R.hingeZ.box + ' vs ' + R.rotZ.box);
+  /* half a turn about the diagonal (1,1,0) through the corner swaps x and y and turns it over */
+  ok(R.hingeSkew.box && R.hingeSkew.box.join() === [100, 50, -6, 100 + H, 50 + B, 6].join(),
+     'half a turn about a skew axis lands where it should', String(R.hingeSkew.box));
+  ok(/hinge angle but no hinge direction/.test(R.hingeNoDir.panel),
+     'a hinge angle with no direction is named', R.hingeNoDir.panel.slice(0, 160));
 
   /* ---- refusals ---- */
   [['badCount', /has 8 points and .* has 4/, 'sections with different point counts'],

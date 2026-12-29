@@ -2429,6 +2429,19 @@
             continue;
           }
           arow.RX = num(v[w + 3], 0); arow.RY = num(v[w + 4], 0); arow.RZ = num(v[w + 5], 0);
+          /* 힌지: ADD 행의 ROT 뒤 네 칸 — H.X H.Y H.Z angle.
+             놓은 다음, 기준점을 지나고 (H.X, H.Y, H.Z) 를 향하는 축 둘레로 angle 만큼
+             돌린다. 조종면의 힌지선은 월드 축과 나란하지 않아서(상반각 · 후퇴각)
+             ROT.X/Y/Z 세 각으로 적으려면 시트가 삼각함수를 풀어야 한다. 힌지의 두
+             끝점은 도면에 있는 숫자이므로 그 차를 그대로 적게 한다. 각도는 축을
+             따라 볼 때 오른손 방향이 +. */
+          arow.HX = num(v[w + 6], 0); arow.HY = num(v[w + 7], 0); arow.HZ = num(v[w + 8], 0);
+          arow.HANG = num(v[w + 9], 0);
+          if (arow.HANG && !(arow.HX || arow.HY || arow.HZ)) {
+            warn('row ' + (r + 1) + ': ASSY ' + aid + ' has a hinge angle but no hinge' +
+                 ' direction (H.X H.Y H.Z) — the angle is ignored.');
+            arow.HANG = 0;
+          }
           // ADD rows that repeat an ID build one assembly together, the way
           // MODULE rows accumulate - and so do MIR / COPY / ROT rows on that id.
           arow.NO = arow.GROUP = aid;
@@ -5400,8 +5413,10 @@
         } else if (row.CMD === 'COPY') { // shift the source from where it already stands
           G = new THREE.Matrix4().makeTranslation(row.GX, row.GY, row.GZ).multiply(at);
         } else {                         // ADD: reference point lands on G.X/G.Y/G.Z
-          G = new THREE.Matrix4().makeTranslation(row.GX, row.GY, row.GZ)
-                .multiply(rotXYZ(row.RX, row.RY, row.RZ));
+          G = new THREE.Matrix4().makeTranslation(row.GX, row.GY, row.GZ);
+          if (row.HANG) G.multiply(new THREE.Matrix4().makeRotationAxis(
+            new THREE.Vector3(row.HX, row.HY, row.HZ).normalize(), row.HANG * Math.PI / 180));
+          G.multiply(rotXYZ(row.RX, row.RY, row.RZ));
         }
         // the definition keeps its own reference point at the origin, so a later
         // ASSY row that reuses this id places it by the same G.X/G.Y/G.Z rule.
