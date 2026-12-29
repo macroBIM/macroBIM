@@ -372,6 +372,7 @@ git status --short     # 비어 있어야 한다
 
 ### 2026-12-29
 
+- **`3dwork/p51-mustang/` — 전체 기체 보기 화면을 v0.18 로 바꿈 · 임시 폴더 `test/` 지움** · 이 커밋 · 같은 이름 네 파일 — 조종면 조작(Controls: Flaps · Elevator · Rudder · Ailerons), 단추와 도색 이름 영어, 셰이더를 미리 준비해 윈도우 내장 그래픽에서 첫 화면 6.1초 → 약 1초. 사진 비교 검토를 통과한 판이다. 주소는 그대로.
 - **`3dwork/p51-mustang/test/` — 임시 폴더를 v0.18 로 바꿈** · 이 커밋 · **임시** — v0.17 은 아래에서 올려다보면 빈 화면이라 내렸다. v0.18 은 조종면 조작(Controls)과 영어 단추가 들어간 판이고 검토 중이다. 글에 넣는 주소(`3dwork/p51-mustang/`)는 아직 v0.16 그대로.
 - **`3dwork/p51-mustang/test/` — 다음 판(v0.17)의 여는 시간을 실제 PC에서 재려고 올린 임시 폴더** · 이 커밋 · **임시 — 재고 나면 지운다**. v0.16 은 윈도우 내장 그래픽에서 처음 열 때 첫 화면까지 6.1초였다(받고 만드는 데 1.4초, 나머지는 셰이더 준비). 글에 넣는 주소는 `3dwork/p51-mustang/` 그대로다.
 - **`3dwork/p51-mustang/` — P-51D 머스탱 전체 기체 3D 보기 화면 (가벼운 판 v0.16)** · 이 커밋 · `index.html` · `viewer.js`(three.js 묶음) · `exterior.bin` · `interior.bin` · `img/before-after.png` · **새 파일만** — 티스토리 글에 iframe 으로 넣는 화면 : `https://macrobim.github.io/macroBIM/3dwork/p51-mustang/?lang=ko`. 플랩 · 캐노피 · 착륙장치 · 도색 · 엔진 단추. 바깥에서 받는 파일 없음. 사진 비교 검토를 통과한 판이다. 날개 시험 화면(`wing/`)은 그대로 둔다.
