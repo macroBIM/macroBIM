@@ -19,6 +19,9 @@
      · thickness OUT weighs more than IN; a panel over half the stations
        weighs half.
      · RESAMPLE lets sections with different point counts run together.
+     · a CUT on a skin panel takes away its share of the plate, measured on
+       the developed face; one that misses takes nothing.
+     · MAT gives a material its own density; one with no MAT row is steel.
 
    And the rows that cannot mean anything are refused by row number.
 */
@@ -78,6 +81,17 @@ const CASES = {
                  ['SKIN', 'sk', 'AL', T, 'lf', 0, L / 2], ...tail('sk')),
   resample: sheet(HO('s.a', B, H), ['HOLE', 's.b', 'POLY', 'o'].concat(oct(150)),
                  ['LOFT', 'lf', 's.a', 0, 'mc'], ['LOFT', 'lf', 's.b', L], ['LOFT', 'lf', 'RESAMPLE', 16], ...tail('lf')),
+
+  /* a hole in a skin panel, and density by material */
+  cutPanel: sheet(...box, panels[0], ['HOLE', 'ho', 'RECT', 'mc', 600, 100],
+                 ['CUT', 'sk.0', L / 2, B / 2, 'ho'], ...tail('sk.0')),
+  cutMiss:  sheet(...box, panels[0], ['HOLE', 'ho', 'RECT', 'mc', 600, 100],
+                 ['CUT', 'sk.0', L / 2, B * 3, 'ho'], ...tail('sk.0')),
+  cutRound: sheet(...box, ['SKIN', 'sk', 'AL', T, 'lf'], ['HOLE', 'ho', 'CIRC', 'mc', 120],
+                 ['CUT', 'sk', 500, B / 2, 'ho', 500, 0, 3], ...tail('sk')),
+  matAl:    sheet(['MAT', 'AL', 2.78], ...box, ['SKIN', 'sk', 'AL', T, 'lf'], ...tail('sk')),
+  matKg:    sheet(['MAT', 'AL', 2780], ...box, ['SKIN', 'sk', 'AL', T, 'lf'], ...tail('sk')),
+  matOther: sheet(['MAT', 'TI', 4.43], ...box, ['SKIN', 'sk', 'AL', T, 'lf'], ...tail('sk')),
 
   /* refused */
   badCount: sheet(HO('s.a', B, H), ['HOLE', 's.b', 'POLY', 'o'].concat(oct(150)),
@@ -162,6 +176,23 @@ const near = (a, b, t) => Math.abs(a - b) <= (t === undefined ? 0.002 : t);
   ok(R.onePanel.kg > 0 && R.onePanel.kg < R.shell.kg, 'one panel is part of it', String(R.onePanel.kg));
   ok(R.shellOut.kg > R.shell.kg, 'thickness OUT weighs more than IN', R.shellOut.kg + ' vs ' + R.shell.kg);
   ok(near(R.halfLen.kg, R.shell.kg / 2), 'a skin over half the stations weighs half', R.halfLen.kg + ' vs ' + R.shell.kg / 2);
+
+  /* ---- CUT on a skin ---- */
+  ok(R.cutPanel.errors === 0 && near(R.cutPanel.kg, R.onePanel.kg * (1 - 600 * 100 / (L * B)), 0.01),
+     'a hole in a flat panel takes away its share of the panel', R.cutPanel.kg + ' vs ' + R.onePanel.kg);
+  ok(near(R.cutMiss.kg, R.onePanel.kg), 'a hole that misses the panel takes nothing', String(R.cutMiss.kg));
+  ok(R.cutRound.errors === 0 && R.cutRound.kg < R.shell.kg &&
+     near(R.shell.kg - R.cutRound.kg, 4 * Math.PI * 60 * 60 * T * RHO, 0.12),
+     /* within 4%: a circle is a 32-gon, and on a face one cell wide the hole
+        narrows towards the inner face with the mitred corners */
+     'four round holes in a shell take about four discs of plate', (R.shell.kg - R.cutRound.kg).toFixed(3) +
+     ' vs ' + (4 * Math.PI * 3600 * T * RHO).toFixed(3));
+
+  /* ---- density ---- */
+  ok(near(R.matAl.kg, R.shell.kg * 2.78 / 7.85), 'MAT gives a material its own density',
+     R.matAl.kg + ' vs ' + (R.shell.kg * 2.78 / 7.85).toFixed(3));
+  ok(near(R.matKg.kg, R.matAl.kg), 'written in kg/m3 it is the same density', String(R.matKg.kg));
+  ok(near(R.matOther.kg, R.shell.kg), 'a material with no MAT row is still steel', String(R.matOther.kg));
 
   /* ---- refusals ---- */
   [['badCount', /has 8 points and .* has 4/, 'sections with different point counts'],

@@ -44,6 +44,14 @@
   'use strict';
 
   var RHO = 7.85e-6;   // steel density, kg/mm^3
+  /* 재질별 밀도. 시트가 MAT 행으로 적은 재질만 제 밀도를 갖고, 적지 않은 재질은
+     전부 강재다 — MAT 행이 없는 책은 한 자리도 달라지지 않는다. */
+  var matDens = {};
+  function rhoT(spec) {                 // t/m³, 부재표의 수식에 적히는 숫자
+    var d = spec && matDens[String(spec.MAT || '').toUpperCase()];
+    return d > 0 ? d : 7.85;
+  }
+  function rhoOf(spec) { return rhoT(spec) * 1e-6; }   // kg/mm³
   var PALETTE = [0xc87137, 0x4caf50, 0x5c9bd1, 0xd4b13e, 0xe0e0e0, 0x8d6e63,
                  0x7cb342, 0xba68c8, 0xf06292, 0x4dd0e1, 0x9575cd, 0xe8c84a,
                  0x81c784, 0x64b5f6, 0xffb74d, 0xa1887f];
@@ -1253,6 +1261,7 @@
     var plots = [];                      // PLOT rows: the parts it asked to be drawn
     var current = null, currentPart = null, counter = {};
     var lastPoly = null, lofts = {}, skins = [];   // POLY · LOFT · SKIN
+    var mats = {};                       // MAT 행: 재질 -> 밀도 (t/m³)
     // Two severities. warn() is a row the parser could not honour - skipped, or
     // a name that did not resolve - so what lands on screen is not what the
     // sheet asked for. hint() is a row that built exactly as written but reads
@@ -1985,6 +1994,17 @@
         tapers.push(tsp2.__taper);
         tsp2.__taper.PLATE = ttg;
         counts.taper = (counts.taper || 0) + 1;
+      } else if (kw === 'MAT') {
+        /* MAT <재질> <밀도>   밀도는 t/m³ (강재 7.85 · 알루미늄 2.78).
+           1000 을 넘는 숫자는 kg/m³ 로 적은 것으로 읽는다 — 7850 과 7.85 는
+           같은 말이고, 둘을 헷갈릴 만큼 가까운 재료는 없다. */
+        var mname = str(v[0]).toUpperCase(), mden = num(v[1], 0);
+        if (!mname || !(mden > 0)) {
+          warn('row ' + (r + 1) + ': MAT needs a material name and its density in' +
+               ' t/m\u00b3 (steel 7.85, aluminium 2.78).');
+          continue;
+        }
+        mats[mname] = mden > 100 ? mden / 1000 : mden;
       } else if (kw === 'PT') {
         /* PT x1 y1 x2 y2 ...   바로 위 POLY 의 점을 이어 적는다.
            리브 하나가 40 점이면 한 줄에 80 칸이다 — 적을 수는 있지만 읽을 수가
@@ -2627,6 +2647,8 @@
          무시하면 도면에도 무게에도 아무 표시가 없어서 아무도 못 알아챈다. */
       cuts.forEach(function (c) {
         if (!tapered[c.PLATE]) return;
+        /* SKIN 은 판이다 — 판에는 구멍을 낸다. 자리는 판을 펼친 면에서 잰다. */
+        if (plates[c.PLATE] && plates[c.PLATE].__loft && plates[c.PLATE].__loft.SKIN) return;
         c.__dead = 1;
         warn('row ' + (c.ROW || '?') + ': CUT ' + c.PLATE + ' — ' + c.PLATE +
              ' is ' + taperedIs[c.PLATE] + ' (row ' + tapered[c.PLATE] + '). What a cut takes out of' +
@@ -2648,6 +2670,7 @@
     return { plates: plates, holes: holes, parts: parts, cuts: cuts,
              notches: notches, tapers: tapers, assy: assy,
              views: views, plots: plots, log: log, counts: counts, yup: yup,
+             mats: mats,
              fatal: fatals.length ? fatals : null };
   }
 
@@ -3702,11 +3725,15 @@
     K.DENSE = D.slice(i0, i1 + 1).map(function (d) {
       var face = out ? offsetRing(d.outer, -K.T) : d.outer;      // 바깥 면
       var back = out ? d.outer : offsetRing(d.outer, K.T);       // 안쪽 면
-      if (whole) return { z: d.z, outer: face, bore: back, sta: d.sta };
+      if (whole) return { z: d.z, outer: face, bore: back, sta: d.sta,
+                          face: face, back: back };
       return { z: d.z, sta: d.sta, bore: null,
+               face: idx.map(function (j) { return face[j]; }),
+               back: idx.map(function (j) { return back[j]; }),
                outer: idx.map(function (j) { return face[j]; })
                  .concat(idx.slice().reverse().map(function (j) { return back[j]; })) };
     });
+    K.CLOSED = whole;
     /* 길이는 LOFT 의 것을 그대로 쓴다 — 같은 MODULE 값으로 놓으면 제자리에
        서게 하려는 것이다. 판 자신의 길이와 넓이는 부재표 쪽에 따로 적는다:
        전개 폭 = 부피 / (두께 x 길이). 그래서 W x L x T 가 무게와 맞는다. */
@@ -3822,6 +3849,225 @@
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     return { geo: g, edges: ptsGeom(lines), rings: R };
+  }
+
+  /* ---------------- SKIN 에 낸 구멍 ----------------
+
+     CUT <skin> L.X L.Y <형상> … 의 자리는 판을 펼친 면에서 잰다:
+       L.X — 판이 시작하는 station 에서 축을 따라 잰 거리
+       L.Y — 판이 시작하는 꼭짓점(from.v)에서 겉면의 둘레를 따라 잰 거리
+     휜 판 위에서 「이 자리」를 가리키는 방법이 그것뿐이기 때문이다 — 공장에서도
+     외피의 구멍은 펼친 판에 금을 그어 딴다.
+
+     판은 (station, 둘레) 격자의 칸들이다. 칸마다 펼친 면에서 구멍을 빼고
+     (여느 판의 CUT 과 같은 불리언이다), 남은 조각을 그 칸의 겉면과 안면에 도로
+     올려 놓는다. 칸은 station 쪽 두 변이 나란한 사다리꼴이라 펼친 점이 칸의
+     어디인지가 계산으로 나온다. 구멍의 벽은 겉면과 안면을 잇는다.
+
+     무게는 칸마다 남은 넓이의 비로 줄인다. */
+  function skinCutters(spec, mine, plates, len, girth) {
+    var fake = { ID: spec.ID, SHAPE: 'POLY', BASEPT: 'o',
+                 PTS: [[0, 0], [len, 0], [len, girth], [0, girth]] };
+    polyFix(fake);
+    return buildPlate2D(fake, mine.map(function (c) {
+      var k = {};
+      for (var q in c) if (Object.prototype.hasOwnProperty.call(c, q)) k[q] = c[q];
+      k.__org = true;
+      return k;
+    }), plates).cuts;
+  }
+  function skinCutSolid(spec, mine, plates, mirror, flip) {
+    var K = spec.__loft, D = K.DENSE, m = D.length, closed = !!K.CLOSED;
+    var nv = D[0].face.length, nc = closed ? nv : nv - 1;
+    var z0 = D[0].z, zoff = -num(spec.THK, 0) / 2;
+    var pos = [], nor = [], lines = [], aFull = 0, aLeft = 0, k, i;
+    var S = D.map(function (d) {
+      var c = [0];
+      for (var j = 0; j < nc; j++) {
+        var a = d.face[j], b = d.face[(j + 1) % nv];
+        c.push(c[j] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+      }
+      return c;
+    });
+    var gmax = 0;
+    S.forEach(function (c) { if (c[nc] > gmax) gmax = c[nc]; });
+    var cutters = skinCutters(spec, mine, plates, D[m - 1].z - z0, gmax).map(function (r) {
+      var b = bboxCorners(r);
+      return { ring: r, x0: b.bl[0], y0: b.bl[1], x1: b.tr[0], y1: b.tr[1] };
+    });
+    function G(key, k2, i2) {
+      var q = D[k2][key][closed ? ((i2 % nv) + nv) % nv : i2];
+      return [q[0], q[1], D[k2].z + zoff];
+    }
+    var Q = [];
+    for (k = 0; k < m - 1; k++) {
+      Q.push([]);
+      for (i = 0; i < nc; i++) {
+        var a = G('face', k, i), b = G('face', k, i + 1), c = G('face', k + 1, i + 1),
+            d = G('face', k + 1, i);
+        var ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2];
+        var vx = d[0] - b[0], vy = d[1] - b[1], vz = d[2] - b[2];
+        var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        var l = Math.hypot(nx, ny, nz);
+        Q[k].push(l > 1e-12 ? [nx / l, ny / l, nz / l, l / 2] : null);
+      }
+    }
+    function vn(k2, j, self) {
+      var sx = 0, sy = 0, sz = 0;
+      [k2 - 1, k2].forEach(function (kq) {
+        if (kq < 0 || kq > m - 2) return;
+        [j - 1, j].forEach(function (iq) {
+          if (closed) iq = ((iq % nc) + nc) % nc;
+          else if (iq < 0 || iq > nc - 1) return;
+          var q = Q[kq][iq];
+          if (!q) return;
+          if (q[0] * self[0] + q[1] * self[1] + q[2] * self[2] < LOFT_SMOOTH_COS) return;
+          sx += q[0]; sy += q[1]; sz += q[2];
+        });
+      });
+      var l = Math.hypot(sx, sy, sz);
+      return l > 1e-12 ? [sx / l, sy / l, sz / l] : self;
+    }
+    function tri(p, q, r, n) {
+      pos.push(p[0], p[1], p[2], q[0], q[1], q[2], r[0], r[1], r[2]);
+      for (var t = 0; t < 3; t++) { var nn = n.length === 3 && n[0].length ? n[t] : n; nor.push(nn[0], nn[1], nn[2]); }
+    }
+    for (k = 0; k < m - 1; k++) {
+      var zk = D[k].z - z0, zk1 = D[k + 1].z - z0, dz = zk1 - zk;
+      for (i = 0; i < nc; i++) {
+        var q0 = Q[k][i];
+        if (!q0) continue;
+        var sA = S[k][i], sB = S[k][i + 1], sC = S[k + 1][i + 1], sD = S[k + 1][i];
+        var cell = [[zk, sA], [zk1, sD], [zk1, sC], [zk, sB]];
+        var cx0 = zk, cx1 = zk1, cy0 = Math.min(sA, sD), cy1 = Math.max(sB, sC);
+        var hit = cutters.filter(function (cu) {
+          return cu.x1 > cx0 && cu.x0 < cx1 && cu.y1 > cy0 && cu.y0 < cy1;
+        });
+        var regs;
+        if (!hit.length) regs = { outers: [cell], holes: [[]] };
+        else {
+          var rg = { regions: [cell], inverted: false };
+          hit.forEach(function (cu) {
+            rg = PolyBool.difference(rg, { regions: [cu.ring], inverted: false });
+          });
+          regs = classifyRings(rg.regions);
+        }
+        var cellA = Math.abs(ringArea(cell)), left = 0;
+        var F00 = G('face', k, i), F01 = G('face', k, i + 1), F11 = G('face', k + 1, i + 1),
+            F10 = G('face', k + 1, i);
+        var B00 = G('back', k, i), B01 = G('back', k, i + 1), B11 = G('back', k + 1, i + 1),
+            B10 = G('back', k + 1, i);
+        var N00 = vn(k, i, q0), N01 = vn(k, i + 1, q0), N11 = vn(k + 1, i + 1, q0),
+            N10 = vn(k + 1, i, q0);
+        var ab = function (p) {
+          var a2 = dz > 0 ? (p[0] - zk) / dz : 0;
+          var lo = sA + (sD - sA) * a2, hi = sB + (sC - sB) * a2;
+          return [a2, hi - lo > 1e-12 ? (p[1] - lo) / (hi - lo) : 0];
+        };
+        var bil = function (c00, c01, c11, c10, t) {
+          var a2 = t[0], b2 = t[1], w00 = (1 - a2) * (1 - b2), w01 = (1 - a2) * b2,
+              w11 = a2 * b2, w10 = a2 * (1 - b2);
+          return [w00 * c00[0] + w01 * c01[0] + w11 * c11[0] + w10 * c10[0],
+                  w00 * c00[1] + w01 * c01[1] + w11 * c11[1] + w10 * c10[1],
+                  w00 * c00[2] + w01 * c01[2] + w11 * c11[2] + w10 * c10[2]];
+        };
+        var unit = function (v) {
+          var l2 = Math.hypot(v[0], v[1], v[2]);
+          return l2 > 1e-12 ? [v[0] / l2, v[1] / l2, v[2] / l2] : [q0[0], q0[1], q0[2]];
+        };
+        (regs.outers || []).forEach(function (o, oi) {
+          var outer = ringArea(o) >= 0 ? o : o.slice().reverse();
+          var holes = ((regs.holes || [])[oi] || []).map(function (h) {
+            return ringArea(h) <= 0 ? h : h.slice().reverse();
+          });
+          left += Math.abs(ringArea(outer));
+          holes.forEach(function (h) { left -= Math.abs(ringArea(h)); });
+          var all = outer.concat.apply(outer, holes);
+          var V2 = function (q) { return new THREE.Vector2(q[0], q[1]); };
+          var T = all.map(ab);
+          var fp = T.map(function (t) { return bil(F00, F01, F11, F10, t); });
+          var bp = T.map(function (t) { return bil(B00, B01, B11, B10, t); });
+          var fn = T.map(function (t) { return unit(bil(N00, N01, N11, N10, t)); });
+          THREE.ShapeUtils.triangulateShape(outer.map(V2), holes.map(function (h) { return h.map(V2); }))
+            .forEach(function (f) {
+              tri(fp[f[0]], fp[f[2]], fp[f[1]], [fn[f[0]], fn[f[2]], fn[f[1]]]);
+              var neg = function (n) { return [-n[0], -n[1], -n[2]]; };
+              tri(bp[f[0]], bp[f[1]], bp[f[2]], [neg(fn[f[0]]), neg(fn[f[1]]), neg(fn[f[2]])]);
+            });
+          /* 벽: 구멍의 가장자리, 그리고 판의 가장자리에 놓인 칸의 변 */
+          var base = 0;
+          [outer].concat(holes).forEach(function (ring) {
+            var n = ring.length;
+            for (var e = 0; e < n; e++) {
+              var ia = base + e, ib = base + (e + 1) % n;
+              var ta = T[ia], tb = T[ib], E = 1e-7, wall = true;
+              if (Math.abs(ta[0]) < E && Math.abs(tb[0]) < E) wall = k === 0;
+              else if (Math.abs(ta[0] - 1) < E && Math.abs(tb[0] - 1) < E) wall = k === m - 2;
+              else if (Math.abs(ta[1]) < E && Math.abs(tb[1]) < E) wall = !closed && i === 0;
+              else if (Math.abs(ta[1] - 1) < E && Math.abs(tb[1] - 1) < E) wall = !closed && i === nc - 1;
+              if (!wall) continue;
+              var P = all[ia], R2 = all[ib];
+              var ex = R2[0] - P[0], ey = R2[1] - P[1], el = Math.hypot(ex, ey);
+              if (el < 1e-9) continue;
+              var mid = [(P[0] + R2[0]) / 2, (P[1] + R2[1]) / 2];
+              var step = Math.max(el, 1) * 1e-3;
+              var m0 = bil(F00, F01, F11, F10, ab(mid));
+              var m1 = bil(F00, F01, F11, F10, ab([mid[0] + ey / el * step, mid[1] - ex / el * step]));
+              var out3 = [m1[0] - m0[0], m1[1] - m0[1], m1[2] - m0[2]];
+              var a3 = fp[ia], b3 = fp[ib], c3 = bp[ib], d3 = bp[ia];
+              var wn = unit([(b3[1] - a3[1]) * (c3[2] - a3[2]) - (b3[2] - a3[2]) * (c3[1] - a3[1]),
+                             (b3[2] - a3[2]) * (c3[0] - a3[0]) - (b3[0] - a3[0]) * (c3[2] - a3[2]),
+                             (b3[0] - a3[0]) * (c3[1] - a3[1]) - (b3[1] - a3[1]) * (c3[0] - a3[0])]);
+              if (wn[0] * out3[0] + wn[1] * out3[1] + wn[2] * out3[2] >= 0) {
+                tri(a3, b3, c3, wn); tri(a3, c3, d3, wn);
+              } else {
+                wn = [-wn[0], -wn[1], -wn[2]];
+                tri(a3, c3, b3, wn); tri(a3, d3, c3, wn);
+              }
+              lines.push(a3[0], a3[1], a3[2], b3[0], b3[1], b3[2],
+                         d3[0], d3[1], d3[2], c3[0], c3[1], c3[2]);
+            }
+            base += n;
+          });
+        });
+        /* 칸의 부피는 두께 x (겉 넓이 + 안 넓이)/2 에 비례한다 */
+        var bux = B11[0] - B00[0], buy = B11[1] - B00[1], buz = B11[2] - B00[2];
+        var bvx = B10[0] - B01[0], bvy = B10[1] - B01[1], bvz = B10[2] - B01[2];
+        var cA = (q0[3] + Math.hypot(buy * bvz - buz * bvy, buz * bvx - bux * bvz,
+                                     bux * bvy - buy * bvx) / 2) / 2;
+        aFull += cA;
+        aLeft += cA * (cellA > 0 ? Math.max(0, Math.min(1, left / cellA)) : 1);
+      }
+    }
+    /* 인스턴스의 거울 · 뒤집기. 링을 돌려 놓는 대신 다 만든 점을 옮긴다. */
+    var mx = mirror ? mirrorAxisOf(spec) : null;
+    if (mirror || flip) {
+      var fx = function (arr, isN) {
+        for (var t = 0; t < arr.length; t += 3) {
+          if (mirror) arr[t] = isN ? -arr[t] : mx - arr[t];
+          if (flip) arr[t] = -arr[t];
+        }
+      };
+      fx(pos, false); fx(nor, true); fx(lines, false);
+      if (!(mirror && flip)) {
+        [pos, nor].forEach(function (arr) {
+          for (var t = 0; t < arr.length; t += 9)
+            for (var u = 0; u < 3; u++) {
+              var tmp = arr[t + 3 + u]; arr[t + 3 + u] = arr[t + 6 + u]; arr[t + 6 + u] = tmp;
+            }
+        });
+      }
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    return { geo: g, edges: ptsGeom(lines), ratio: aFull > 0 ? aLeft / aFull : 1, cut: true };
+  }
+  /* LOFT · SKIN 한 부재의 입체를 고른다: 구멍 난 SKIN 이면 위의 것, 아니면 loft. */
+  function loftBody(spec, segs, cuts, plates, mirror, flip) {
+    var mine = spec.__loft && spec.__loft.SKIN
+      ? (cuts || []).filter(function (c) { return c.PLATE === spec.ID; }) : [];
+    return mine.length ? skinCutSolid(spec, mine, plates, mirror, flip) : loftSolid(segs);
   }
 
   function ringsOf(spec) {
@@ -4569,6 +4815,7 @@
     var plates = {}, parts = {}, cuts, notches, tapers, assyRows;
     var colorSeq = 0;
     yupSheet = !!(data.__parsed && data.__parsed.yup);
+    matDens = (data.__parsed && data.__parsed.mats) || {};
     shapeLib = (data.__parsed && data.__parsed.holes) || {};
     if (data.__parsed) {                 // Excel keyword-grammar path
       plates = data.__parsed.plates;
@@ -4717,6 +4964,7 @@
       var mat = new THREE.MeshPhongMaterial({ color: colors[spec.ID], shininess: 28,
                         side: flatMode ? THREE.DoubleSide : THREE.FrontSide });
       var edgeMat = new THREE.LineBasicMaterial({ color: 0x0e1013 });
+      var loftRatio = 1, loftGeo = null, loftCut = false;
       segs.forEach(function (sg, si) {
       var first = si === 0, last = si === segs.length - 1;
       /* LOFT 는 구간이 몇이든 메시 하나다 — 구간 사이의 면은 강재 안이고,
@@ -4724,7 +4972,8 @@
          휜 면에는 「두께 없는 한 장」이라는 것이 없다. */
       if (sg.loft) {
         if (si) return;
-        var lsol = loftSolid(segs);
+        var lsol = loftBody(spec, segs, cuts, plates, mirror, flip);
+        loftRatio = lsol.ratio || 1; loftGeo = lsol.geo; loftCut = !!lsol.cut;
         var lmesh = new THREE.Mesh(lsol.geo, mat);
         lmesh.matrixAutoUpdate = false;
         lmesh.matrix.copy(world);
@@ -4906,8 +5155,8 @@
             if (!sg.rings1) return t + sg.area * L;
             var A0 = sg.area0, A1 = sg.area1;
             return t + (A0 + 4 * midArea(sg) + A1) / 6 * L;
-          }, 0) * RHO
-        : g2d.area * axLen * RHO;
+          }, 0) * rhoOf(spec) * loftRatio
+        : g2d.area * axLen * rhoOf(spec);
       var dims = spec.__dims ? spec.__dims : spec.SHAPE === 'SECT'
         ? sectLabel(spec) + ' L' + (caps ? rnd(axLen) + '\u2220' : thk)
         : spec.SHAPE === 'CIRC'
@@ -4928,6 +5177,7 @@
                  rawArea: built.raw.area, rawOuter: rawOuter,
                  dims: dims, remark: remark || '',
                  spec: spec, thk: thk, caps: caps || null, axLen: axLen,
+                 loftGeo: loftGeo, loftCut: loftCut,
                  matrix: world, mat: mat, edgeMat: edgeMat,
                  baseColor: colors[spec.ID],
                  rings: { outers: outers, holes: holesArr, cuts: cutRings } };
@@ -5711,7 +5961,7 @@
       (isHole ? ' &middot; used by ' + used + (used === 1 ? ' cut' : ' cuts')
               : ' &middot; cuts ' + ncut +
                 (spec.MAT ? ' &middot; ' + esc(spec.MAT) : '') +
-                ' &middot; ' + (g.area * spec.THK * RHO).toFixed(3) + ' kg') +
+                ' &middot; ' + (g.area * spec.THK * rhoOf(spec)).toFixed(3) + ' kg') +
       ' &nbsp;&nbsp;<span style="color:#5b6472">grid ' + step + 'mm &middot; ' +
       Math.round(sc / pv.fit * 100) + '% &middot; wheel: zoom, drag: pan, dbl-click: fit</span>';
 
@@ -6680,6 +6930,9 @@
     var out = [], live = [];
     list.forEach(function (it, k) {
       if (it.spec && it.spec.__bolt) return;
+      /* LOFT · SKIN 은 각기둥이 아니라서 이 검사가 아직 못 본다. 첫 단면의
+         각기둥으로 대신 보면 없는 간섭을 지어내므로, 틀린 말을 하느니 뺀다. */
+      if (it.spec && it.spec.__loft) return;
       clashParts(it).forEach(function (p) { p.__own = k; live.push(p); });
     });
     for (var i = 0; i < live.length; i++) {
@@ -6852,9 +7105,10 @@
       var g2d = buildPlate2D(spec, lastCuts, lastPlates);
       var mcaps = capsOfPart(part, row.NO);
       var lprev = spec.__loft && spec.__loft.DENSE
-        ? loftSolid(buildSegments(spec, lastCuts, [], lastPlates, spec.THK).segs) : null;
-      mass += lprev ? loftVolume(spec.__loft.DENSE) * RHO
-                    : g2d.area * capLength(g2d, spec.THK, mcaps) * RHO;
+        ? loftBody(spec, buildSegments(spec, lastCuts, [], lastPlates, spec.THK).segs,
+                   lastCuts, lastPlates, false, false) : null;
+      mass += lprev ? loftVolume(spec.__loft.DENSE) * rhoOf(spec) * (lprev.ratio || 1)
+                    : g2d.area * capLength(g2d, spec.THK, mcaps) * rhoOf(spec);
       var mkey = id + '/' + row.NO;
       var mg = new THREE.Group();            // one group per member, so it can be hidden
       mg.visible = !memberHidden[mkey];
@@ -6867,7 +7121,7 @@
       if (mg.visible) {
         pvSnaps = pvSnaps.concat(
           snapPointsOf({ outers: g2d.outers, holes: g2d.holes }, spec.THK, m, spec, mcaps));
-        clashRows.push({ rings: { outers: g2d.outers, holes: g2d.holes },
+        if (!lprev) clashRows.push({ rings: { outers: g2d.outers, holes: g2d.holes },
                          thk: spec.THK, caps: mcaps, matrix: m });
       }
       var pop = resolveOpac({ plateId: row.PLATE, moduleId: id, memberKey: id + '/' + row.NO });
@@ -7298,7 +7552,7 @@
       (isLoft ? [0] : it.rings.outers).forEach(function (ring, i) {
         var geo;
         if (isLoft) {                            // 화면의 그 입체를 그대로 내보낸다
-          geo = loftSolid(it.segs).geo;
+          geo = it.loftGeo ? it.loftGeo.clone() : loftSolid(it.segs).geo;
         } else {
         var shape = new THREE.Shape(ring.map(function (q) { return new THREE.Vector2(q[0], q[1]); }));
         (it.rings.holes[i] || []).forEach(function (h) {
@@ -7357,7 +7611,7 @@
       var g2 = buildPlate2D(spec, lastCuts, lastPlates);
       var cp = capsOfPart(part, row.NO), aL = capLength(g2, spec.THK, cp);
       out.push({ no: row.NO, spec: spec, thk: spec.THK, caps: cp, axLen: aL, matrix: m,
-                 mass: g2.area * aL * RHO, dims: '',
+                 mass: g2.area * aL * rhoOf(spec), dims: '',
                  rings: { outers: g2.outers, holes: g2.holes, cuts: g2.cuts } });
     });
     return out;
@@ -9740,6 +9994,7 @@
          without this two beams of one size would share a line and only the
          first one's weight. */
       var thk0 = num(spec.THK, 0);
+      var RHO = rhoOf(spec);                     // 이 부재의 밀도 — 아래 계산이 모두 이것을 쓴다
       var ded = (it.rawArea > 0 && thk0 > 0)
         ? it.rawArea * thk0 * RHO - it.mass : 0;
       if (Math.abs(ded) < 1e-9) ded = 0;
@@ -9794,7 +10049,7 @@
                          cuts: def.area ? cutCount(spec.ID) : null,
                          areaMM: def.area ? null : aMM,
                          kgm: def.area ? null : aMM * RHO * 1000,
-                         end: end, lin: lin,
+                         end: end, lin: lin, rho: rhoT(spec),
                          notch: ded, unit: it.mass, qty: 0, wt: 0 };
         keys.push(key);
       }
@@ -9955,8 +10210,9 @@
       cols.push({ h: 'AREA m²', f: BQ_AREA, k: function (r) { return r.area; } });
       cols.push({ h: 'CUTS', f: '#,##0', k: function (r) { return r.cuts; } });
       cols.push({ h: 'UNIT kg', f: BQ_WT, k: function (r) { return r.unit; },
-                 fm: function (rn, ix) {
-                   return ref(ix, 'AREA m²', rn) + '*' + ref(ix, 'THK', rn) + '*7.85'; } });
+                 fm: function (rn, ix, r) {
+                   return ref(ix, 'AREA m²', rn) + '*' + ref(ix, 'THK', rn) + '*' +
+                          (r && r.rho ? r.rho : 7.85); } });
     } else {                                       // a bar or a section: profile, kg/m
       cols.push({ h: 'AREA mm²', f: '#,##0.0', k: function (r) { return r.areaMM; } });
       cols.push({ h: 'kg/m', f: '#,##0.000', k: function (r) { return r.kgm; },
@@ -10115,7 +10371,10 @@
     bqStyle(s1.addRow(['PLATE3D — BILL OF QUANTITIES']), { bold: true, size: 14 });
     bqStyle(s1.addRow(['source', fname]), { color: BQ_DIM });
     bqStyle(s1.addRow(['generated', when]), { color: BQ_DIM });
-    bqStyle(s1.addRow(['units', 'mm · kg — steel at 7.85 t/m³']), { color: BQ_DIM });
+    var mk = Object.keys(matDens);
+    bqStyle(s1.addRow(['units', 'mm · kg — steel at 7.85 t/m³' +
+      (mk.length ? ' · ' + mk.map(function (k) { return k + ' ' + matDens[k]; }).join(' · ')
+                 : '')]), { color: BQ_DIM });
     if (hidden) bqStyle(s1.addRow(['scope', 'visible members only — ' +
                        plural(hidden, 'hidden member') + ' excluded']), { color: 'FFB45309' });
     else bqStyle(s1.addRow(['scope', 'every placed member']), { color: BQ_DIM });
@@ -10428,6 +10687,24 @@
 
     /* LOFT 의 겉은 사변형이지만 평면이 아닐 수 있어 삼각형 둘로 적는다 — 화면과
        같은 나눔이다. 점은 (단면, 꼭짓점)마다 하나씩만 만들어 면들이 나눠 쓴다. */
+    /* 구멍 난 SKIN 은 화면의 삼각형을 그대로 적는다. 같은 자리의 점은 하나로 묶어
+       면들이 나눠 쓰게 한다 — 닫힌 껍질이라는 말이 그래야 참이 된다. */
+    function triBrep(geo) {
+      var p = geo.getAttribute('position'), seen = {}, faces = [];
+      function pt(ix) {
+        var key = [p.getX(ix), p.getY(ix), p.getZ(ix)].map(function (v) {
+          return Math.round(v * 1000); }).join(',');
+        return seen[key] || (seen[key] = pt3(p.getX(ix), p.getY(ix), p.getZ(ix)));
+      }
+      for (var t = 0; t < p.count; t += 3) {
+        var a = pt(t), b = pt(t + 1), c = pt(t + 2);
+        if (a === b || b === c || a === c) continue;
+        faces.push(nx('IFCFACE((' + nx('IFCFACEOUTERBOUND(' +
+          nx('IFCPOLYLOOP((' + [a, b, c].join(',') + '))') + ',.T.)') + '))'));
+      }
+      if (!faces.length) return null;
+      return nx('IFCFACETEDBREP(' + nx('IFCCLOSEDSHELL((' + faces.join(',') + '))') + ')');
+    }
     function loftBrep(segs) {
       var R = loftRingsOf(segs), faces = [];
       function loop(pts) { return nx('IFCPOLYLOOP((' + pts.join(',') + '))'); }
@@ -10514,7 +10791,7 @@
       var a2p = nx('IFCAXIS2PLACEMENT3D(' + loc + ',' + axis + ',' + ref + ')');
       var lp = nx('IFCLOCALPLACEMENT(' + plSt + ',' + a2p + ')');
       if (it.segs && it.segs[0] && it.segs[0].loft) {   // LOFT · SKIN: 면으로 싼 입체
-        var lb = loftBrep(it.segs);
+        var lb = it.loftCut && it.loftGeo ? triBrep(it.loftGeo) : loftBrep(it.segs);
         if (lb) emit(it, lp, [lb], 'Brep');
         return;
       }
