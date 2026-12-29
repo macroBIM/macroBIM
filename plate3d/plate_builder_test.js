@@ -47,6 +47,7 @@
   /* 재질별 밀도. 시트가 MAT 행으로 적은 재질만 제 밀도를 갖고, 적지 않은 재질은
      전부 강재다 — MAT 행이 없는 책은 한 자리도 달라지지 않는다. */
   var matDens = {};
+  var lastDecor = [];                   // RIVET · FLANGE · BEAD rows of the sheet on screen
   function rhoT(spec) {                 // t/m³, 부재표의 수식에 적히는 숫자
     var d = spec && matDens[String(spec.MAT || '').toUpperCase()];
     return d > 0 ? d : 7.85;
@@ -1262,6 +1263,7 @@
     var current = null, currentPart = null, counter = {};
     var lastPoly = null, lofts = {}, skins = [];   // POLY · LOFT · SKIN
     var mats = {};                       // MAT 행: 재질 -> 밀도 (t/m³)
+    var decor = [];                      // RIVET · FLANGE · BEAD
     // Two severities. warn() is a row the parser could not honour - skipped, or
     // a name that did not resolve - so what lands on screen is not what the
     // sheet asked for. hint() is a row that built exactly as written but reads
@@ -2005,6 +2007,64 @@
           continue;
         }
         mats[mname] = mden > 100 ? mden / 1000 : mden;
+      } else if (kw === 'RIVET' || kw === 'FLANGE' || kw === 'BEAD') {
+        /* 판 위에 얹는 것들. 셋 다 「어느 부재의 어디에」로 시작한다.
+
+           RIVET  <부재> L.X L.Y dia          dx dy repeat dx2 dy2 repeat2 [+|-]
+           FLANGE <판>   L.X L.Y open flange lip  dx dy repeat dx2 dy2 repeat2 [+|-]
+           BEAD   <판>   x1 y1 x2 y2 width height  dx dy repeat [+|-]
+
+           RIVET 은 그림이다 — 머리가 보일 뿐 구멍도 무게도 없다. 평판에서는 판의
+           제 좌표로, SKIN 에서는 CUT 처럼 펼친 면에서 잰다.
+           FLANGE 는 테두리를 세운 경량 구멍이다: flange 지름으로 구멍을 내고
+           (여느 CUT 과 같이 넓이와 무게에서 빠진다), 그 가장자리에서 open 지름까지
+           lip 높이로 말려 올라간 테두리를 그린다.
+           BEAD 는 두 점 사이에 눌러 세운 보강 비드다 — 그림이다. */
+        var did = resolvePlate(str(v[0]).toUpperCase());
+        if (!did) {
+          warn('row ' + (r + 1) + ': ' + kw + ' names ' + (str(v[0]) || '(blank)') +
+               ', which is not a member defined above this row.');
+          continue;
+        }
+        var dsp = plates[did], dw = v.slice(1), dk = kw === 'RIVET' ? 3 : kw === 'FLANGE' ? 5 : 6;
+        if (dsp.__bar || dsp.__sect || dsp.__taper || (dsp.__loft && !dsp.__loft.SKIN) ||
+            (dsp.__loft && kw !== 'RIVET')) {
+          warn('row ' + (r + 1) + ': ' + kw + ' ' + did + ' — ' +
+               (kw === 'RIVET' ? 'rivets go on a flat PLATE or a SKIN panel.'
+                               : kw + ' goes on a flat PLATE.'));
+          continue;
+        }
+        var dnum = dw.slice(0, dk).every(function (x) { return isNum(x); });
+        if (!dnum || !(num(dw[dk - 1], 0) > 0) || (kw !== 'RIVET' && !(num(dw[dk - 2], 0) > 0))) {
+          warn('row ' + (r + 1) + ': ' + kw + ' ' + did + ' — needs ' +
+               (kw === 'RIVET' ? 'L.X L.Y and a head diameter'
+                : kw === 'FLANGE' ? 'L.X L.Y, the open diameter, the flange diameter and the lip height'
+                : 'x1 y1 x2 y2, a width and a height') + ', all numbers.');
+          continue;
+        }
+        if (kw === 'FLANGE' && !(num(dw[3], 0) > num(dw[2], 0))) {
+          warn('row ' + (r + 1) + ': FLANGE ' + did + ' — the flange diameter (' + dw[3] +
+               ') must be larger than the open diameter (' + dw[2] + ').');
+          continue;
+        }
+        var dside = '', dlast = str(dw[dw.length - 1]);
+        if (dlast === '+' || dlast === '-') { dside = dlast; dw = dw.slice(0, -1); }
+        var de = { KIND: kw, PLATE: did, ROW: r + 1, SIDE: dside === '-' ? -1 : 1,
+                   A: dw.slice(0, dk).map(Number),
+                   DX: num(dw[dk], 0), DY: num(dw[dk + 1], 0),
+                   REP: Math.min(MAX_CUT_REP, Math.max(0, Math.round(num(dw[dk + 2], 0)))),
+                   DX2: num(dw[dk + 3], 0), DY2: num(dw[dk + 4], 0),
+                   REP2: Math.min(MAX_CUT_REP, Math.max(0, Math.round(num(dw[dk + 5], 0)))) };
+        if (kw === 'BEAD') { de.DX2 = de.DY2 = 0; de.REP2 = 0; }
+        decor.push(de);
+        counts[kw.toLowerCase()] = (counts[kw.toLowerCase()] || 0) + (de.REP + 1) * (de.REP2 + 1);
+        if (kw === 'FLANGE') {             // 구멍은 진짜다 — CUT 으로 들어간다
+          cuts.push({ PLATE: did, REFPT: 'bc', __xlCut: true, __org: true, ROW: r + 1,
+                      TYPE: 'CIRC', D: de.A[3], U: de.A[0], V: de.A[1], ANG: 0,
+                      DX: de.DX, DY: de.DY, REP: de.REP,
+                      DX2: de.DX2, DY2: de.DY2, REP2: de.REP2 });
+          counts.cut++;
+        }
       } else if (kw === 'PT') {
         /* PT x1 y1 x2 y2 ...   바로 위 POLY 의 점을 이어 적는다.
            리브 하나가 40 점이면 한 줄에 80 칸이다 — 적을 수는 있지만 읽을 수가
@@ -2063,6 +2123,10 @@
           continue;
         }
         if (lopt === 'MAT') { lsp.MAT = str(v[2]); continue; }
+        /* OPEN — 단면이 닫힌 외곽이 아니라 **열린 선**이다. 판 한 장이 제 가장자리를
+           따로 갖는 외피(이웃과 틈을 둔 판)를 적을 때 쓴다. 이런 LOFT 는 덩어리가
+           아니므로 SKIN 으로만 쓴다. */
+        if (lopt === 'OPEN') { lsp.__loft.OPEN = true; continue; }
         var lsec = plates[lopt] || holes[lopt];
         if (!lsec) {
           warn('row ' + (r + 1) + ': LOFT ' + lid + ' — the section ' + (lopt || '(blank)') +
@@ -2336,6 +2400,11 @@
       } else if (kw === 'ASSY') {
         var acmd = str(v[2]).toUpperCase();
         if (acmd === 'MIRROR') acmd = 'MIR';
+        /* DEF 는 ADD 와 같은 행인데 **놓지 않고 정의만** 한다. 다른 ASSY 가 불러다
+           놓기 전에는 모델에 없다 — 에일러론과 탭을 한 묶음으로 만들어 두고
+           그 묶음을 힌지로 돌려 놓을 때, 중립 자리의 사본이 따로 남지 않게 한다. */
+        var defOnly = acmd === 'DEF';
+        if (defOnly) acmd = 'ADD';
         var hasCmd = acmd === 'ADD' || acmd === 'MIR' || acmd === 'COPY' || acmd === 'ROT';
         if (hasCmd || !palias[str(v[1]).toUpperCase()]) {
           //  ASSY <id> <MODULE/ASSY/PLATE> ADD  G.X G.Y G.Z [ROT.X ROT.Y ROT.Z]
@@ -2429,6 +2498,7 @@
             continue;
           }
           arow.RX = num(v[w + 3], 0); arow.RY = num(v[w + 4], 0); arow.RZ = num(v[w + 5], 0);
+          if (defOnly) arow.DEFONLY = true;
           /* 힌지: ADD 행의 ROT 뒤 네 칸 — H.X H.Y H.Z angle.
              놓은 다음, 기준점을 지나고 (H.X, H.Y, H.Z) 를 향하는 축 둘레로 angle 만큼
              돌린다. 조종면의 힌지선은 월드 축과 나란하지 않아서(상반각 · 후퇴각)
@@ -2635,6 +2705,15 @@
       var why = loftClose(lofts[lid2]);
       if (why) fatal('row ' + lofts[lid2].__loft.ROW + ': LOFT ' + lid2 + ' — ' + why);
     });
+    /* 열린 LOFT 는 선이다 — 덩어리로 놓을 수 없고 SKIN 으로만 쓴다. */
+    Object.keys(parts).forEach(function (pid) {
+      (parts[pid].pos || []).forEach(function (pm) {
+        var ps = plates[pm.PLATE];
+        if (ps && ps.__loft && ps.__loft.OPEN && !ps.__loft.SKIN)
+          fatal('MODULE ' + pid + ' places ' + pm.PLATE + ', an OPEN loft. Its sections are lines,' +
+                ' not outlines, so there is no solid to place - put a SKIN on it and place the SKIN.');
+      });
+    });
     skins.forEach(function (ks) {
       var why = skinClose(ks, lofts[ks.__loft.OF]);
       if (why) fatal('row ' + ks.__loft.ROW + ': SKIN ' + ks.ID + ' — ' + why);
@@ -2683,7 +2762,7 @@
     return { plates: plates, holes: holes, parts: parts, cuts: cuts,
              notches: notches, tapers: tapers, assy: assy,
              views: views, plots: plots, log: log, counts: counts, yup: yup,
-             mats: mats,
+             mats: mats, decor: decor,
              fatal: fatals.length ? fatals : null };
   }
 
@@ -2741,6 +2820,9 @@
             (c.taper ? ' &middot; tapers ' + c.taper : '') +
             (c.loft ? ' &middot; lofts ' + c.loft : '') +
             (c.skin ? ' &middot; skins ' + c.skin : '') +
+            (c.rivet ? ' &middot; rivets ' + c.rivet : '') +
+            (c.flange ? ' &middot; flanges ' + c.flange : '') +
+            (c.bead ? ' &middot; beads ' + c.bead : '') +
             ' &middot; modules ' + (c.module || 0) +
             ' &middot; assy ' + c.assy + ' &rarr; placed ' + placed +
             (c.fit ? ' &middot; fits ' + c.fit : '') +
@@ -3596,6 +3678,37 @@
       return [q[0] * cs - q[1] * sn + row.DX, q[0] * sn + q[1] * cs + row.DY];
     });
   }
+  /* 열린 단면: 적은 차례 그대로다 — 닫지도, 돌려 놓지도 않는다. */
+  function openSection(row) {
+    var sec = row.SEC, o = [0, 0];
+    if (row.PT && row.PT !== 'o') { o = rawPoints(sec)[row.PT] || o; }
+    var a = num(row.ROT, 0) * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
+    return sec.PTS.map(function (q) {
+      var x = q[0] - o[0], y = q[1] - o[1];
+      return [x * cs - y * sn + row.DX, x * sn + y * cs + row.DY];
+    });
+  }
+  function offsetOpen(line, d) {                 // 가는 방향의 왼쪽으로 d
+    var n = line.length, out = [];
+    function nrm(a, b) {
+      var x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y);
+      return l > 1e-9 ? [-y / l, x / l] : null;
+    }
+    for (var i = 0; i < n; i++) {
+      var p = line[i];
+      var n1 = i > 0 ? nrm(line[i - 1], p) : null, n2 = i < n - 1 ? nrm(p, line[i + 1]) : null;
+      if (!n1) n1 = n2; if (!n2) n2 = n1;
+      if (!n1) { out.push([p[0], p[1]]); continue; }
+      var k = 1 + n1[0] * n2[0] + n1[1] * n2[1];
+      var mx = n1[0] + n2[0], my = n1[1] + n2[1];
+      if (k < 1e-6) { mx = n1[0]; my = n1[1]; k = 1; }
+      mx /= k; my /= k;
+      var ml = Math.hypot(mx, my);
+      if (ml > 4) { mx *= 4 / ml; my *= 4 / ml; }
+      out.push([p[0] + mx * d, p[1] + my * d]);
+    }
+    return out;
+  }
   /* station 사이를 메운다. SMOOTH 가 없으면 단면이 곧 전부다. 있으면 꼭짓점마다
      모든 station 을 지나는 3차 곡선(Catmull-Rom, station 간격이 고르지 않아도
      되는 꼴)을 세우고 그 위에서 n 칸씩 찍는다. 찍힌 단면은 다시 직선으로
@@ -3644,8 +3757,15 @@
     if (rows.length < 2)
       return 'it has ' + rows.length + ' section' + (rows.length === 1 ? '' : 's') +
              '. A loft runs through at least two: LOFT id section station, one row each.';
+    if (L.OPEN) {
+      var notPoly = null;
+      rows.forEach(function (r) { if (!notPoly && r.SEC.SHAPE !== 'POLY') notPoly = r; });
+      if (notPoly) return 'OPEN sections are lines written point by point, so they must be' +
+                          ' POLY outlines (' + notPoly.REF + ', row ' + notPoly.ROW + ', is not).';
+      if (L.RESAMPLE) return 'RESAMPLE re-spaces a closed outline; it does not go with OPEN.';
+    }
     rows.forEach(function (r) {
-      r.RING = loftSection(r);
+      r.RING = L.OPEN ? openSection(r) : loftSection(r);
       if (L.RESAMPLE) r.RING = resampleRing(r.RING, L.RESAMPLE);
     });
     var n0 = rows[0].RING.length, odd = null;
@@ -3722,6 +3842,10 @@
              ' where it should end elsewhere, give the loft a section there.';
     if (i1 <= i0) return 'from.sta ' + K.FROM + ' is not before to.sta ' + K.TO + '.';
     var whole = K.VA === null && K.VB === null;
+    var isOpen = !!S.OPEN;
+    if (isOpen && whole) { whole = false; K.VA = 1; K.VB = n; }
+    if (isOpen && !(K.VA < K.VB))
+      return K.OF + ' is an OPEN loft, so from.v must come before to.v (no going round).';
     if (!whole) {
       if (K.VA === null || K.VB === null)
         return 'give both from.v and to.v, or leave both blank for the whole way round.';
@@ -3736,8 +3860,9 @@
     }
     var out = K.SIDE === 'OUT';
     K.DENSE = D.slice(i0, i1 + 1).map(function (d) {
-      var face = out ? offsetRing(d.outer, -K.T) : d.outer;      // 바깥 면
-      var back = out ? d.outer : offsetRing(d.outer, K.T);       // 안쪽 면
+      var off = isOpen ? offsetOpen : offsetRing;
+      var face = out ? off(d.outer, -K.T) : d.outer;             // 바깥 면
+      var back = out ? d.outer : off(d.outer, K.T);              // 안쪽 면
       if (whole) return { z: d.z, outer: face, bore: back, sta: d.sta,
                           face: face, back: back };
       return { z: d.z, sta: d.sta, bore: null,
@@ -4081,6 +4206,132 @@
     var mine = spec.__loft && spec.__loft.SKIN
       ? (cuts || []).filter(function (c) { return c.PLATE === spec.ID; }) : [];
     return mine.length ? skinCutSolid(spec, mine, plates, mirror, flip) : loftSolid(segs);
+  }
+
+  /* ---------------- 판 위에 얹는 것: RIVET · FLANGE · BEAD ----------------
+
+     셋 다 「틀 하나 + 고리 몇 개」다. 틀은 그 자리의 원점과 두 접선 · 법선이고,
+     고리는 그 틀에서 (u, v, 높이)로 적은 닫힌 점의 줄이다. 아래 고리에서 위
+     고리로 면을 이으면 리벳 머리도, 구멍의 테두리도, 비드도 된다. */
+  function skinMapper(spec) {                    // 펼친 면의 (x, s) -> 겉면의 점과 틀
+    var K = spec.__loft, D = K.DENSE, m = D.length, closed = !!K.CLOSED;
+    var nv = D[0].face.length, nc = closed ? nv : nv - 1, z0 = D[0].z;
+    var zoff = -num(spec.THK, 0) / 2;
+    var S = D.map(function (d) {
+      var c = [0];
+      for (var j = 0; j < nc; j++) {
+        var a = d.face[j], b = d.face[(j + 1) % nv];
+        c.push(c[j] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+      }
+      return c;
+    });
+    function F(k, i) { var q = D[k].face[i % nv]; return [q[0], q[1], D[k].z + zoff]; }
+    return function (x, s) {
+      for (var k = 0; k < m - 1; k++) {
+        var zk = D[k].z - z0, zk1 = D[k + 1].z - z0;
+        if (x < zk - 1e-9 || x > zk1 + 1e-9) continue;
+        var a = zk1 > zk ? (x - zk) / (zk1 - zk) : 0;
+        for (var i = 0; i < nc; i++) {
+          var lo = S[k][i] + (S[k + 1][i] - S[k][i]) * a;
+          var hi = S[k][i + 1] + (S[k + 1][i + 1] - S[k][i + 1]) * a;
+          if (s < lo - 1e-9 || s > hi + 1e-9) continue;
+          var b = hi > lo ? (s - lo) / (hi - lo) : 0;
+          var p00 = F(k, i), p01 = F(k, i + 1), p11 = F(k + 1, i + 1), p10 = F(k + 1, i);
+          var mix = function (t) {
+            return (1 - a) * (1 - b) * p00[t] + (1 - a) * b * p01[t] + a * b * p11[t] + a * (1 - b) * p10[t];
+          };
+          var t1 = new THREE.Vector3(p10[0] - p00[0], p10[1] - p00[1], p10[2] - p00[2]).normalize();
+          var e = new THREE.Vector3(p01[0] - p00[0], p01[1] - p00[1], p01[2] - p00[2]);
+          var nn = new THREE.Vector3().crossVectors(e, t1).normalize();
+          return { C: new THREE.Vector3(mix(0), mix(1), mix(2)), t1: t1,
+                   t2: new THREE.Vector3().crossVectors(nn, t1), n: nn };
+        }
+        return null;
+      }
+      return null;
+    };
+  }
+  function decorGeom(spec, list, thk, mirror, flip) {
+    if (!list.length) return null;
+    var pos = [], idx = [];
+    function loops(fr, L, two) {                 // L: 아래에서 위로, 고리마다 점 수가 같다
+      [1, -1].slice(0, two ? 2 : 1).forEach(function (dir) {
+        var base = pos.length / 3, n = L[0].length;
+        L.forEach(function (ring) {
+          ring.forEach(function (q) {
+            pos.push(fr.C.x + fr.t1.x * q[0] + fr.t2.x * q[1] + fr.n.x * q[2],
+                     fr.C.y + fr.t1.y * q[0] + fr.t2.y * q[1] + fr.n.y * q[2],
+                     fr.C.z + fr.t1.z * q[0] + fr.t2.z * q[1] + fr.n.z * q[2]);
+          });
+        });
+        for (var k = 0; k < L.length - 1; k++) for (var j = 0; j < n; j++) {
+          var a = base + k * n + j, b = base + k * n + (j + 1) % n;
+          var c = base + (k + 1) * n + (j + 1) % n, d = base + (k + 1) * n + j;
+          if (dir > 0) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c);
+        }
+      });
+    }
+    function circle(r, w, seg) {
+      var o = [];
+      for (var j = 0; j < seg; j++) o.push([r * Math.cos(2 * Math.PI * j / seg), r * Math.sin(2 * Math.PI * j / seg), w]);
+      return o;
+    }
+    var mapper = spec.__loft && spec.__loft.SKIN ? skinMapper(spec) : null;
+    list.forEach(function (d) {
+      var sg = d.SIDE;
+      function frameAt(x, y) {
+        if (mapper) return mapper(x, y);
+        return { C: new THREE.Vector3(x, y, sg * thk / 2), t1: new THREE.Vector3(1, 0, 0),
+                 t2: new THREE.Vector3(0, sg, 0), n: new THREE.Vector3(0, 0, sg) };
+      }
+      for (var j2 = 0; j2 <= d.REP2; j2++) for (var j1 = 0; j1 <= d.REP; j1++) {
+        var ox = j1 * d.DX + j2 * d.DX2, oy = j1 * d.DY + j2 * d.DY2;
+        if (d.KIND === 'RIVET') {
+          var fr = frameAt(d.A[0] + ox, d.A[1] + oy), r = d.A[2] / 2, h = r * 0.5;
+          if (!fr) continue;
+          loops(fr, [circle(r, 0, 8), circle(r * 0.78, h * 0.7, 8), circle(r * 0.01, h, 8)], false);
+        } else if (d.KIND === 'FLANGE') {
+          var f2 = frameAt(d.A[0] + ox, d.A[1] + oy), ro = d.A[2] / 2, rf = d.A[3] / 2, lip = d.A[4], L = [];
+          for (var t = 0; t <= 5; t++) {
+            var th = t / 5 * Math.PI / 2;
+            L.push(circle(ro + (rf - ro) * (1 - Math.sin(th)), lip * (1 - Math.cos(th)), 40));
+          }
+          loops(f2, L, true);
+        } else {                                  // BEAD
+          var x1 = d.A[0] + ox, y1 = d.A[1] + oy, x2 = d.A[2] + ox, y2 = d.A[3] + oy;
+          var len = Math.hypot(x2 - x1, y2 - y1), w = d.A[4] / 2, hh = d.A[5];
+          if (!(len > 0)) continue;
+          var f3 = frameAt((x1 + x2) / 2, (y1 + y2) / 2);
+          var ang = Math.atan2((y2 - y1) * sg, x2 - x1), ca = Math.cos(ang), sa = Math.sin(ang), B = [];
+          for (var p = 0; p <= 5; p++) {
+            var ph = p / 5 * Math.PI / 2, rr = Math.max(w * Math.cos(ph), w * 0.01), zz = hh * Math.sin(ph), ring = [];
+            for (var e = 0; e < 2; e++) for (var q = 0; q <= 8; q++) {
+              var aa = (e ? Math.PI / 2 : -Math.PI / 2) + q / 8 * Math.PI;
+              var lx = (e ? -len / 2 : len / 2) + rr * Math.cos(aa), ly = rr * Math.sin(aa);
+              ring.push([lx * ca - ly * sa, lx * sa + ly * ca, zz]);
+            }
+            B.push(ring);
+          }
+          loops(f3, B, false);
+        }
+      }
+    });
+    if (!pos.length) return null;
+    if (mirror || flip) {
+      var mx = mirror ? mirrorAxisOf(spec) : 0;
+      for (var t3 = 0; t3 < pos.length; t3 += 3) {
+        if (mirror) pos[t3] = mx - pos[t3];
+        if (flip) pos[t3] = -pos[t3];
+      }
+      if (!(mirror && flip)) for (var u = 0; u < idx.length; u += 3) {
+        var tmp = idx[u + 1]; idx[u + 1] = idx[u + 2]; idx[u + 2] = tmp;
+      }
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
   }
 
   function ringsOf(spec) {
@@ -4829,6 +5080,7 @@
     var colorSeq = 0;
     yupSheet = !!(data.__parsed && data.__parsed.yup);
     matDens = (data.__parsed && data.__parsed.mats) || {};
+    lastDecor = (data.__parsed && data.__parsed.decor) || [];
     shapeLib = (data.__parsed && data.__parsed.holes) || {};
     if (data.__parsed) {                 // Excel keyword-grammar path
       plates = data.__parsed.plates;
@@ -5135,6 +5387,15 @@
           groupObj.add(he);
         });
       }
+      var dgeo = decorGeom(spec, lastDecor.filter(function (d) { return d.PLATE === spec.ID; }),
+                           thk, mirror, flip);
+      if (dgeo) {
+        var dmesh = new THREE.Mesh(dgeo, mat);
+        dmesh.matrixAutoUpdate = false;
+        dmesh.matrix.copy(world);
+        dmesh.userData = { decor: true };
+        groupObj.add(dmesh);
+      }
       scene.add(groupObj);
       var axLen = capLength({ outers: outers, holes: holesArr }, thk, caps);
       /* Weight of a notched member is the sum of its stretches, not one
@@ -5435,6 +5696,7 @@
         });
         assyDefs[row.NO] = joins ? assyDefs[row.NO].concat(made) : made;
         if (!joins) assyAt[row.NO] = G;
+        if (row.DEFONLY) return;           // 정의만 — 불러다 놓는 행이 세운다
         made.forEach(function (L) {
           buildInstance(L.spec, anchor.clone().multiply(L.mloc), instName(row.MEMBER || row.NO, L.no),
                         row.GROUP || row.NO, '', false, L.moduleId, L.memberKey, L.flip,
@@ -7156,6 +7418,14 @@
         lpe.matrixAutoUpdate = false;
         lpe.matrix.copy(m);
         mg.add(lpe);
+      }
+      var pdg = decorGeom(spec, lastDecor.filter(function (d) { return d.PLATE === spec.ID; }),
+                          spec.THK, false, false);
+      if (pdg) {
+        var pdm = new THREE.Mesh(pdg, mat);
+        pdm.matrixAutoUpdate = false;
+        pdm.matrix.copy(m);
+        mg.add(pdm);
       }
       if (!lprev) g2d.outers.forEach(function (ring, i) {
         var shape = new THREE.Shape(ring.map(function (q) { return new THREE.Vector2(q[0], q[1]); }));

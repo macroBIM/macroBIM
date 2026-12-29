@@ -24,7 +24,12 @@
      · MAT gives a material its own density; one with no MAT row is steel.
      · the hinge columns of ASSY ... ADD turn the module about an axis through
        its reference point: along Z it is ROT.Z, and about a skew axis the
-       corners land where arithmetic says.
+       corners land where arithmetic says. An ASSY built with DEF is placed only
+       through its parent, so a tab riding on an aileron is one copy.
+     · an OPEN loft runs through lines, not outlines; its skin is the line given
+       a thickness, and it cannot be placed as a solid.
+     · RIVET and BEAD are drawn and counted but weigh nothing; FLANGE takes out
+       the hole of its flange diameter.
 
    And the rows that cannot mean anything are refused by row number.
 */
@@ -105,6 +110,42 @@ const CASES = {
                  ['MODULE', 'md.a', 'BASE', 'pl', 'bl'], ['ASSY', 'as.a', 'md.a', 'ADD', 100, 50, 0, 0, 0, 0, 1, 1, 0, 180], ['END']),
   hingeNoDir: sheet(['PLATE', 'pl', 'SM', 12, 'RECT', 'bl', B, H], ['MODULE', 'md.a', 'pl', 'bl', 0, 0, 0, 'XY'],
                  ['MODULE', 'md.a', 'BASE', 'pl', 'bl'], ['ASSY', 'as.a', 'md.a', 'ADD', 100, 50, 0, 0, 0, 0, 0, 0, 0, 30], ['END']),
+
+  /* an ASSY that is only defined (DEF) is not placed itself: a tab that rides on
+     an aileron is one copy, not two */
+  hingeNest: sheet(['PLATE', 'pl.a', 'SM', 10, 'RECT', 'bl', 1000, 400], ['PLATE', 'pl.t', 'SM', 10, 'RECT', 'bl', 300, 150],
+                 ['MODULE', 'md.a', 'pl.a', 'bl', 0, 0, 0, 'XY'], ['MODULE', 'md.a', 'BASE', 'pl.a', 'bl'],
+                 ['MODULE', 'md.t', 'pl.t', 'bl', 0, 0, 0, 'XY'], ['MODULE', 'md.t', 'BASE', 'pl.t', 'bl'],
+                 ['ASSY', 'as.ail', 'md.a', 'DEF', 0, 0, 0],
+                 ['ASSY', 'as.ail', 'md.t', 'DEF', 350, 400, 0, 0, 0, 0, 1, 0, 0, 90],
+                 ['ASSY', 'as.w', 'as.ail', 'ADD', 2000, 500, 300, 0, 0, 0, 1, 0, 0, 90], ['END']),
+
+  /* an OPEN loft: sections are lines, and the skin is that line given a thickness */
+  openSkin: sheet(['HOLE', 's.a', 'POLY', 'o', 0, H, 0, 0, B, 0], ['HOLE', 's.b', 'POLY', 'o', 0, H, 0, 0, B, 0],
+                 ['LOFT', 'lf', 's.a', 0], ['LOFT', 'lf', 's.b', L], ['LOFT', 'lf', 'OPEN'],
+                 ['SKIN', 'sk', 'AL', T, 'lf'], ...tail('sk')),
+  openSolid: sheet(['HOLE', 's.a', 'POLY', 'o', 0, H, 0, 0, B, 0], ['HOLE', 's.b', 'POLY', 'o', 0, H, 0, 0, B, 0],
+                 ['LOFT', 'lf', 's.a', 0], ['LOFT', 'lf', 's.b', L], ['LOFT', 'lf', 'OPEN'], ...tail('lf')),
+
+  /* RIVET and BEAD are drawn, not weighed; FLANGE cuts its flange diameter */
+  plain:    sheet(['PLATE', 'pl', 'SM', 12, 'RECT', 'bl', B, H], ['MODULE', 'md.a', 'pl', 'bl', 0, 0, 0, 'XY'],
+                 ['MODULE', 'md.a', 'BASE', 'pl', 'bl'], ['ASSY', 'as.a', 'md.a', 'ADD', 0, 0, 0], ['END']),
+  rivets:   sheet(['PLATE', 'pl', 'SM', 12, 'RECT', 'bl', B, H], ['RIVET', 'pl', 20, 20, 8, 40, 0, 9, 0, 40, 4],
+                 ['BEAD', 'pl', 50, 100, 350, 100, 20, 6, 0, 30, 1, '-'],
+                 ['MODULE', 'md.a', 'pl', 'bl', 0, 0, 0, 'XY'],
+                 ['MODULE', 'md.a', 'BASE', 'pl', 'bl'], ['ASSY', 'as.a', 'md.a', 'ADD', 0, 0, 0], ['END']),
+  flange:   sheet(['PLATE', 'pl', 'SM', 12, 'RECT', 'bl', B, H], ['FLANGE', 'pl', 100, 100, 60, 80, 10, 200, 0, 1],
+                 ['MODULE', 'md.a', 'pl', 'bl', 0, 0, 0, 'XY'],
+                 ['MODULE', 'md.a', 'BASE', 'pl', 'bl'], ['ASSY', 'as.a', 'md.a', 'ADD', 0, 0, 0], ['END']),
+  flangeCut: sheet(['PLATE', 'pl', 'SM', 12, 'RECT', 'bl', B, H], ['HOLE', 'ho', 'CIRC', 'mc', 80],
+                 ['CUT', 'pl', 100, 100, 'ho', 200, 0, 1],
+                 ['MODULE', 'md.a', 'pl', 'bl', 0, 0, 0, 'XY'],
+                 ['MODULE', 'md.a', 'BASE', 'pl', 'bl'], ['ASSY', 'as.a', 'md.a', 'ADD', 0, 0, 0], ['END']),
+  rivetSkin: sheet(...box, ['SKIN', 'sk', 'AL', T, 'lf'], ['RIVET', 'sk', 50, 50, 10, 100, 0, 20, 0, 300, 3], ...tail('sk')),
+  badRivet: sheet(...box, ['RIVET', 'lf', 50, 50, 10], ...tail('lf')),
+  badFlange: sheet(['PLATE', 'pl', 'SM', 12, 'RECT', 'bl', B, H], ['FLANGE', 'pl', 100, 100, 80, 60, 10],
+                 ['MODULE', 'md.a', 'pl', 'bl', 0, 0, 0, 'XY'],
+                 ['MODULE', 'md.a', 'BASE', 'pl', 'bl'], ['ASSY', 'as.a', 'md.a', 'ADD', 0, 0, 0], ['END']),
 
   /* refused */
   badCount: sheet(HO('s.a', B, H), ['HOLE', 's.b', 'POLY', 'o'].concat(oct(150)),
@@ -233,6 +274,27 @@ const near = (a, b, t) => Math.abs(a - b) <= (t === undefined ? 0.002 : t);
      'half a turn about a skew axis lands where it should', String(R.hingeSkew.box));
   ok(/hinge angle but no hinge direction/.test(R.hingeNoDir.panel),
      'a hinge angle with no direction is named', R.hingeNoDir.panel.slice(0, 160));
+
+  /* ---- a tab on an aileron ---- */
+  /* aileron up 90 about its front edge, tab a further 90 about the aileron's rear edge */
+  ok(R.hingeNest.placed === 2 && R.hingeNest.box &&
+     R.hingeNest.box.join() === [2000, 350, 300, 3000, 505, 705].join(),
+     'an ASSY made with DEF is placed once, where its parent turns it', R.hingeNest.placed + ' · ' + R.hingeNest.box);
+
+  /* ---- OPEN ---- */
+  ok(R.openSkin.errors === 0 && near(R.openSkin.kg, (B + H - T) * T * L * RHO),
+     'a skin on an OPEN loft is the line given a thickness', R.openSkin.kg + ' vs ' + ((B + H - T) * T * L * RHO).toFixed(3));
+  ok(/OPEN loft/.test(R.openSolid.panel), 'refused: an OPEN loft placed as a solid', R.openSolid.panel.slice(0, 200));
+
+  /* ---- RIVET · FLANGE · BEAD ---- */
+  ok(R.rivets.errors === 0 && near(R.rivets.kg, R.plain.kg) && /rivets 50/.test(R.rivets.panel) && /beads 2/.test(R.rivets.panel),
+     'rivets and beads are counted and weigh nothing', R.rivets.kg + ' · ' + R.rivets.panel.slice(0, 120));
+  ok(R.flange.errors === 0 && near(R.flange.kg, R.flangeCut.kg) && R.flange.kg < R.plain.kg,
+     'a FLANGE takes out the hole of its flange diameter', R.flange.kg + ' vs ' + R.flangeCut.kg);
+  ok(R.rivetSkin.errors === 0 && near(R.rivetSkin.kg, R.shell.kg) && /rivets 84/.test(R.rivetSkin.panel),
+     'rivets on a skin are placed on its developed face and weigh nothing', R.rivetSkin.kg + ' · ' + R.rivetSkin.panel.slice(0, 120));
+  ok(/rivets go on a flat PLATE or a SKIN/.test(R.badRivet.panel), 'refused: rivets on a solid loft', R.badRivet.panel.slice(0, 200));
+  ok(/must be larger than the open diameter/.test(R.badFlange.panel), 'refused: a flange smaller than its opening', R.badFlange.panel.slice(0, 200));
 
   /* ---- refusals ---- */
   [['badCount', /has 8 points and .* has 4/, 'sections with different point counts'],
