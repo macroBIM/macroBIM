@@ -2047,9 +2047,14 @@
                ') must be larger than the open diameter (' + dw[2] + ').');
           continue;
         }
-        var dside = '', dlast = str(dw[dw.length - 1]);
-        if (dlast === '+' || dlast === '-') { dside = dlast; dw = dw.slice(0, -1); }
-        var de = { KIND: kw, PLATE: did, ROW: r + 1, SIDE: dside === '-' ? -1 : 1,
+        /* 맨 끝의 낱말: `+` `-` 는 면, `FLUSH` 는 접시머리(거의 평평한 리벳). 차례는 상관없다. */
+        var dside = '', dflush = false;
+        for (var dq = 0; dq < 2; dq++) {
+          var dlast = str(dw[dw.length - 1]).toUpperCase();
+          if (dlast === '+' || dlast === '-') { dside = dlast; dw = dw.slice(0, -1); }
+          else if (dlast === 'FLUSH' && kw === 'RIVET') { dflush = true; dw = dw.slice(0, -1); }
+        }
+        var de = { KIND: kw, PLATE: did, ROW: r + 1, SIDE: dside === '-' ? -1 : 1, FLUSH: dflush,
                    A: dw.slice(0, dk).map(Number),
                    DX: num(dw[dk], 0), DY: num(dw[dk + 1], 0),
                    REP: Math.min(MAX_CUT_REP, Math.max(0, Math.round(num(dw[dk + 2], 0)))),
@@ -4287,7 +4292,7 @@
       for (var j2 = 0; j2 <= d.REP2; j2++) for (var j1 = 0; j1 <= d.REP; j1++) {
         var ox = j1 * d.DX + j2 * d.DX2, oy = j1 * d.DY + j2 * d.DY2;
         if (d.KIND === 'RIVET') {
-          var fr = frameAt(d.A[0] + ox, d.A[1] + oy), r = d.A[2] / 2, h = r * 0.5;
+          var fr = frameAt(d.A[0] + ox, d.A[1] + oy), r = d.A[2] / 2, h = r * (d.FLUSH ? 0.12 : 0.5);
           if (!fr) continue;
           loops(fr, [circle(r, 0, 8), circle(r * 0.78, h * 0.7, 8), circle(r * 0.01, h, 8)], false);
         } else if (d.KIND === 'FLANGE') {
