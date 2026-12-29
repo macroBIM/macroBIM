@@ -372,6 +372,7 @@ git status --short     # 비어 있어야 한다
 
 ### 2026-12-30
 
+- **`3dwork/p51-mustang/` — 글 소제목에 검색어 보강 · 대표 이미지 `img/hero.jpg`** · 이 커밋 · 보기 화면은 그대로 — 사용자 「키워드 잘 넣어」.
 - **`3dwork/p51-mustang/post.html` — 티스토리 머스탱 글 본문** · 이 커밋 · **새 파일만** — `blog/*/post.html` 과 같은 쓰임(글 원본 보관). 3D 창은 `3dwork/p51-mustang/` 를 iframe 으로 부른다.
 
 ### 2026-12-29
