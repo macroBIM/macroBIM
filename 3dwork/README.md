@@ -5,10 +5,11 @@ GitHub Pages 주소: `https://macrobim.github.io/macroBIM/3dwork/<주제>/`
 
 | 폴더 | 내용 |
 |---|---|
+| `p51-mustang/` | P-51D 머스탱 전체 기체. `index.html` · `viewer.js`(three.js 묶음) · `exterior.bin` · `interior.bin`. 주소 뒤에 `?lang=ko` 또는 `en`, `&paint=rokaf18` |
 | `p51-mustang/wing/` | P-51D 머스탱 주익. 가벼운 보기 화면(시험). `index.html` · `app.js`(three.js 0.160 묶음) · `wing.glb`(meshopt 압축) |
 | `p51-mustang/img/` | 글에 쓰는 그림. NACA TN 3080(1954) 그림 1 은 미국 정부 간행물 |
 
 여기에는 완성된 보기 화면과 모델 파일만 둔다. 원본 도면, 교범, 치수 데이터는 두지 않는다.
 글 주소에 들어가므로 폴더 이름은 바꾸지 않는다.
 
-`app.js` 에는 three.js (MIT) 가 묶여 있다.
+`app.js` 와 `viewer.js` 에는 three.js (MIT) 가 묶여 있다.

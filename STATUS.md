@@ -372,6 +372,7 @@ git status --short     # 비어 있어야 한다
 
 ### 2026-12-29
 
+- **`3dwork/p51-mustang/` — P-51D 머스탱 전체 기체 3D 보기 화면 (가벼운 판 v0.16)** · 이 커밋 · `index.html` · `viewer.js`(three.js 묶음) · `exterior.bin` · `interior.bin` · `img/before-after.png` · **새 파일만** — 티스토리 글에 iframe 으로 넣는 화면 : `https://macrobim.github.io/macroBIM/3dwork/p51-mustang/?lang=ko`. 플랩 · 캐노피 · 착륙장치 · 도색 · 엔진 단추. 바깥에서 받는 파일 없음. 사진 비교 검토를 통과한 판이다. 날개 시험 화면(`wing/`)은 그대로 둔다.
 - **`3dwork/p51-mustang/wing/` — 처음 여는 시간 줄이기 (셰이더 종류 20 → 11 · 병렬 미리 컴파일)** · 이 커밋 · `app.js` 만 · **시험 화면** — 실제 PC(윈도우)에서 처음 열 때 9.7초, 두 번째부터 1.1초였다. 차이는 셰이더를 처음 한 번 컴파일하는 시간이다. 클리핑 평면을 셰이더 유니폼 하나로 바꾸고 무늬 없는 재질에 1x1 흰 텍스처를 줘서 재질 셰이더를 3종으로 모았고, `renderer.compileAsync` 로 첫 화면 전에 병렬로 컴파일한다. 화면은 그대로.
 - **`3dwork/p51-mustang/wing/` — 여는 시간을 단계별로 재는 표시를 넣음** · 이 커밋 · `app.js` 만 · **시험 화면** — 실제 PC 에서 모델을 받은 뒤 첫 화면까지 8초가 넘게 걸려, 어느 단계(재질 · 환경 · 셰이더)가 느린지 `window.__t.marks` 로 본다. 화면과 모델은 그대로.
 - **`3dwork/` 폴더 — 블로그 글에 넣는 3D 보기 화면 (P-51D 머스탱 주익, 시험)** · 이 커밋 · `3dwork/p51-mustang/wing/` · `3dwork/README.md` · **새 폴더만 — 다른 파일은 그대로** — 사용자 「매크로빔 안에 3dwork같은거 하나 만들고 그 안에 개별적으로 하나씩 만들어」. 티스토리 글에 iframe 으로 넣는다 : `https://macrobim.github.io/macroBIM/3dwork/p51-mustang/wing/`. 미리 만든 모델 파일(`wing.glb` 1.0 MB · meshopt)과 three.js 묶음(`app.js`)뿐이고 엔진 · 사이트와 이어진 것은 없다. 검색 제외(noindex) 표시를 넣은 시험 화면이다. 폴더 이름은 글 주소에 들어가므로 바꾸지 않는다.

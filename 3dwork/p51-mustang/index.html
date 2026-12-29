@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P-51D Mustang 3D</title>
+<style>
+  * { box-sizing: border-box; } html, body { margin: 0; height: 100%; background: #1a2029; color: #e6ebf0; font: 14px/1.5 system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; overflow: hidden; }
+  [hidden] { display: none !important; }
+  #view { position: fixed; inset: 0; } #view canvas { display: block; width: 100%; height: 100%; outline: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  #bar { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; }
+  #bar button, #side button { display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid #ffffff22; background: #141a22cc; }
+  #bar button:hover, #side button:hover, .menu button:hover { background: #2a3542; } #bar button.on { background: #dfe6ec; color: #141a22; border-color: #dfe6ec; }
+  button:focus-visible { outline: 2px solid #8fc1ee; outline-offset: 2px; }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  #side { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; }
+  .menu { position: absolute; display: grid; gap: 2px; padding: 6px; border-radius: 10px; background: #141a22f2; border: 1px solid #ffffff22; max-height: calc(100% - 80px); overflow: auto; } .menu button { text-align: left; border: 0; background: none; padding: 9px 12px; border-radius: 6px; } .menu button.on { background: #dfe6ec; color: #141a22; }
+  #paints { left: 12px; bottom: 60px; } #parts { right: 12px; top: 60px; }
+  #card { position: absolute; left: 12px; top: 12px; width: min(340px, calc(100% - 140px)); padding: 12px 40px 12px 14px; border-radius: 10px; background: #141a22e8; border: 1px solid #ffffff22; } #card h2 { margin: 0 0 4px; font-size: 16px; line-height: 1.35; } #card p { margin: 0; color: #c6d0da; } #cardX { position: absolute; right: 4px; top: 4px; width: 36px; height: 36px; border: 0; background: none; font-size: 20px; }
+  #load { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; background: #1a2029; transition: opacity .5s; } #load.done { opacity: 0; pointer-events: none; } #load.err #loadBox { display: none; } #loadBox { width: 220px; height: 3px; background: #ffffff1f; border-radius: 2px; overflow: hidden; margin: auto; } #loadB { height: 100%; width: 0; background: #dfe6ec; transition: width .25s; }
+  #load2, #hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 64px; padding: 5px 12px; border-radius: 20px; background: #141a22cc; color: #c6d0da; font-size: 13px; white-space: nowrap; pointer-events: none; transition: opacity .6s; } #hint { bottom: auto; top: 16px; } #hint.gone { opacity: 0; }
+  #tap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 12px 20px; border-radius: 24px; border: 1px solid #ffffff44; background: #141a22cc; }
+  @media (max-width: 720px) { #bar { left: 0; right: 0; bottom: 0; gap: 0; background: #141a22ee; padding-bottom: env(safe-area-inset-bottom); } #bar button { flex: 1; flex-direction: column; justify-content: center; gap: 2px; height: 52px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 11px; line-height: 1.2; } #paints { left: 8px; bottom: 60px; } #load2 { bottom: 64px; } #side { right: 8px; top: 8px; } #card { left: 8px; right: 8px; width: auto; top: auto; bottom: 60px; } #hint { top: 60px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="view">
+  <div id="bar">
+    <button id="bFlaps"><svg viewBox="0 0 24 24"><path d="M2 9c5-3 10-2 13 0H6c-2 0-4 0-4 0z"/><path d="M16.500 10.500 22 17"/></svg><span>Flaps</span></button>
+    <button id="bCanopy"><svg viewBox="0 0 24 24"><path d="M3 16h18"/><path d="M5 16c1-6 5-8 9-8 3 0 5 3 6 8M10 8.700V16"/></svg><span>Canopy</span></button>
+    <button id="bGear"><svg viewBox="0 0 24 24"><circle cx="12" cy="16.500" r="4.500"/><circle cx="12" cy="16.500" r="1"/><path d="M12 12V3M8 3h8"/></svg><span>Gear</span></button>
+    <button id="bPaint"><svg viewBox="0 0 24 24"><path d="M4 4h13v5H4zM17 6h3v6h-8v3"/><path d="M10.500 15h3v6h-3z"/></svg><span>Paint</span></button>
+    <button id="bEngine"><svg viewBox="0 0 24 24"><path d="M5 9h3l2-2h5l2 2h2v8h-3l-2 2H8l-3-3zM2 10v5M22 11v4M12.500 7V4M10 4h5"/></svg><span>Engine</span></button>
+    <button id="bReset"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4.500h4.500"/></svg><span>Reset</span></button>
+  </div>
+  <div id="side"><button id="bInfo">Parts</button><button id="bLang">EN</button></div>
+  <div id="paints" class="menu" hidden></div><div id="parts" class="menu" hidden></div>
+  <div id="card" role="status" hidden><h2 id="cardH"></h2><p id="cardP"></p><button id="cardX" aria-label="Close">×</button></div>
+  <div id="hint"></div><div id="load2" hidden></div><button id="tap" hidden></button>
+  <div id="load" class=""><div id="loadT"></div><div id="loadBox"><div id="loadB"></div></div></div>
+</div>
+<script src="./viewer.js"></script>
+</body>
+</html>
