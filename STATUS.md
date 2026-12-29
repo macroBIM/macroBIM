@@ -372,6 +372,7 @@ git status --short     # 비어 있어야 한다
 
 ### 2026-12-29
 
+- **`3dwork/p51-mustang/wing/` — 여는 시간을 단계별로 재는 표시를 넣음** · 이 커밋 · `app.js` 만 · **시험 화면** — 실제 PC 에서 모델을 받은 뒤 첫 화면까지 8초가 넘게 걸려, 어느 단계(재질 · 환경 · 셰이더)가 느린지 `window.__t.marks` 로 본다. 화면과 모델은 그대로.
 - **`3dwork/` 폴더 — 블로그 글에 넣는 3D 보기 화면 (P-51D 머스탱 주익, 시험)** · 이 커밋 · `3dwork/p51-mustang/wing/` · `3dwork/README.md` · **새 폴더만 — 다른 파일은 그대로** — 사용자 「매크로빔 안에 3dwork같은거 하나 만들고 그 안에 개별적으로 하나씩 만들어」. 티스토리 글에 iframe 으로 넣는다 : `https://macrobim.github.io/macroBIM/3dwork/p51-mustang/wing/`. 미리 만든 모델 파일(`wing.glb` 1.0 MB · meshopt)과 three.js 묶음(`app.js`)뿐이고 엔진 · 사이트와 이어진 것은 없다. 검색 제외(noindex) 표시를 넣은 시험 화면이다. 폴더 이름은 글 주소에 들어가므로 바꾸지 않는다.
 - **PLATE3D — `RIVET … FLUSH`** · 이 커밋 · `plate3d/plate_builder_test.js` · `DATA_SCHEMA.md` · **테스트만**. `RIVET` 행 맨 끝에 `FLUSH` 를 적으면 접시머리(거의 평평한 머리)로 그린다 — 머리 모양은 시트가 고른다. 행 3,282개 · 부재 572개 · 리벳 5,159개짜리 시트가 오류 없이 약 11초(소프트웨어 렌더)에 열린다. 검사: `check_loft` 41.
 - **PLATE3D — `RIVET` · `FLANGE` · `BEAD` · `LOFT … OPEN` · `ASSY … DEF`** · 이 커밋 · `plate3d/plate_builder_test.js` · `tools/check_loft.js` (33 → 41) · `DATA_SCHEMA.md` · **테스트만 — 운영본은 안 건드렸다** — 사용자 「plate3d에서 부족한 기능은 추가해」. `RIVET`(머리만 그린다 · 평판과 SKIN · 무게 없음) · `FLANGE`(플랜지 지름으로 진짜 구멍 + 말려 올라간 테두리 그림) · `BEAD`(눌러 세운 비드 그림) 는 화면과 모듈 미리보기에만 보이고 STL · IFC · DXF 에는 안 나간다. `LOFT id OPEN` = 단면이 열린 선인 LOFT — SKIN 으로만 쓴다(판마다 제 가장자리를 가진 외피). `ASSY … DEF` = 정의만 하고 제자리에는 안 놓는 ASSY — 조종면 위의 탭처럼 부모를 따라 돌고 제 힌지로 또 도는 것. 검사: `check_loft` 41 · `check_taper` 34 · `check_notch` 34 · `check_tutorial` 62 · `ENGINE=test lock_format` 변화 없음.
