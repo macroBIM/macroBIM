@@ -277,6 +277,7 @@ git status --short     # 비어 있어야 한다
 |---|---|---|
 | **PSCBOX 격벽** | `bim_pscbox_diaphragm_test.js` | 개구부는 끝났다 — 입력·그림·엑셀·벽 고리. 철근은 세로 철근망(`srebar` code 1 · 덕트로 밀고 개구부로 자름)까지 — 가로 철근망 · 개구부 보강 M1~M3 가 남았다 |
 | **J 엔진** | `jfield.js` · `bench/jbench.js` · `bench/jengine.js` | 논문의 J 최소화를 그대로 짠 **두 번째 엔진**. PSCBOX 일반단면 페이지의 **기본 엔진**이다 (`Solver` 버튼으로 옛 `physics.js` 와 오간다). 격벽 페이지는 아직 옛 엔진만 쓴다 |
+| **PLATE3D — POLY · LOFT · SKIN** | `plate3d/plate_builder_test.js` | 좌표 외곽 판 · 여러 단면을 지나는 곡면 · 곡면에서 떠낸 외피 판. 문법 `plate3d/DATA_SCHEMA.md` 「POLY · LOFT · SKIN」 · 검사 `tools/check_loft.js` (24). 안 된 것: LOFT/SKIN 의 `CUT` · 전개 부품도 · 앱 안 Guide 글 · 재질별 밀도. **승격은 사용자 지시가 있을 때만** |
 | **Crossbeam 폼** | `plate3d/quick_crossbeam_test.js` | 폼과 그림은 있고, PLATE3D 로 모델 보내기와 워크북 내보내기가 없다 |
 | **Dashboard · PSCBOX · Crossbeam 메뉴** | `design/layout_body_test.js` | `design/SYNC.md` 참조 — 옮기지 않는다 |
 | **PIER (/dev/)** | `bim_pier_dev.js` (`?v=27`) ← design **dev** `layout_body_test.js` | 운영에 없는 것: 자체 기호 체계 · 배근 1단계(2026-11-19). `/dev/` 에서 확인한 뒤 `bim_pier.js` 로 다시 승격 |
@@ -368,6 +369,10 @@ git status --short     # 비어 있어야 한다
 ## 기록
 
 **맨 위가 최신.** 한 줄에 하나: 날짜 · 커밋 · 무엇이 · 어디까지(테스트/운영).
+
+### 2026-12-29
+
+- **PLATE3D — `POLY` · `PT` · `LOFT` · `SKIN` (곡면)** · 이 커밋 · `plate3d/plate_builder_test.js` · `plate3d/tools/check_loft.js` (새로, 24) · `plate3d/DATA_SCHEMA.md` · **테스트만 — 운영본 `plate_builder.js` 는 안 건드렸다** — 사용자 「기능이 없어서 곡면이 안만들어져요 이런소리하지말고 필요하면 plate3d의 기능이나 명령어를 업데이트」 · 「판을 여러개해서 붙여」. `PLATE/HOLE … POLY` = 좌표로 적는 외곽(`PT` 행으로 잇는다 · 새 기준점 `o` = 적은 좌표의 원점). `LOFT id 단면 station [pt dx dy rot]` = 여러 단면을 지나는 부재 — 구간마다 TAPER 와 같은 loft 라 「옆면은 평평한 조각」이 그대로다. `SMOOTH n`(station 사이를 Catmull-Rom 으로 메움) · `RESAMPLE n`(둘레 n 등분으로 꼭짓점 수 맞춤) 은 시트가 시키는 것이지 엔진이 고르지 않는다. `SKIN id mat thk loft from.sta to.sta from.v to.v [IN|OUT]` = 그 겉면에서 떠낸 판 한 장(부재표 한 줄 · 전개 폭 × 길이 × 두께). 화면은 LOFT 를 메시 하나로(꺾임 40° 아래는 법선을 섞어 매끈하게, 25° 위는 선). STL · IFC(Brep) · DXF VIEW · BOQ · 모듈 미리보기까지 따라온다. **안 된 것**: LOFT/SKIN 에 건 CUT/NOTCH(거절) · 휜 판의 전개 부품도 · clash 는 첫 단면 각기둥으로 봄 · 앱 안 Guide 에 글 없음 · 밀도는 여전히 강재 하나. 검사: `check_loft` 24 · `check_taper` 34 · `check_notch` 34 · `check_tutorial` 62 · `ENGINE=test lock_format` 변화 없음. `check_samples_draw`(12분) 는 승격 때 돌린다.
 
 ### 2026-12-21
 

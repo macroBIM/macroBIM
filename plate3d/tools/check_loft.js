@@ -1,0 +1,182 @@
+/* POLY · LOFT · SKIN, checked by what must be true of them.
+
+       node tools/check_loft.js          (always the test engine - host_test.html)
+
+   Like check_taper.js these are statements, not pinned numbers:
+
+     · a POLY that spells out a rectangle IS that rectangle - same weight as
+       PLATE ... RECT - whichever way round its points were written, and
+       whether they came on one row or were carried on with PT rows.
+     · a LOFT through two equal sections is a prism; through two different
+       ones it is exactly the TAPER of the two.
+     · a section that lies on the straight line between its neighbours adds
+       nothing: three stations weigh what two do. SMOOTH through sections
+       that lie on a line is still that line.
+     · a SKIN the whole way round is the loft minus the loft of its inner
+       face - for a box, (B*H - (B-2t)(H-2t)) * L, by hand.
+     · the panels of a skin add up to the whole skin: nothing is counted
+       twice at a seam and nothing is left out.
+     · thickness OUT weighs more than IN; a panel over half the stations
+       weighs half.
+     · RESAMPLE lets sections with different point counts run together.
+
+   And the rows that cannot mean anything are refused by row number.
+*/
+const { chromium } = require('playwright-core');
+const fs = require('fs');
+const SP = __dirname;
+const LIB = f => {
+  let p = SP + '/node_modules/three/build/three.min.js';
+  if (f.includes('OrbitControls')) p = SP + '/node_modules/three/examples/js/controls/OrbitControls.js';
+  if (f.includes('polybool')) p = SP + '/node_modules/polybooljs/dist/polybool.min.js';
+  if (f.includes('exceljs')) p = SP + '/node_modules/exceljs/dist/exceljs.min.js';
+  return fs.readFileSync(p, 'utf-8');
+};
+
+const L = 3000, B = 400, H = 200, T = 10, RHO = 7.85e-6;
+const tail = (...m) => m.map(id => ['MODULE', 'md.a', id, 'o-', 0, 0, 0, 'YZ'])
+  .concat([['MODULE', 'md.a', 'BASE', m[0], 'o'], ['ASSY', 'as.a', 'md.a', 'ADD', 0, 0, 0], ['END']]);
+const rect = (b, h) => [-b / 2, 0, b / 2, 0, b / 2, h, -b / 2, h];          // ccw, from bl
+const HO = (id, b, h) => ['HOLE', id, 'POLY', 'o'].concat(rect(b, h));
+const oct = r => { const o = []; for (let i = 0; i < 8; i++) o.push(r * Math.cos(i * Math.PI / 4), r * Math.sin(i * Math.PI / 4)); return o; };
+const sheet = (...rows) => [['COORD', 'ZUP']].concat(rows);
+const box = [HO('s.a', B, H), HO('s.b', B, H), ['LOFT', 'lf', 's.a', 0], ['LOFT', 'lf', 's.b', L]];
+const panels = [[1, 2], [2, 3], [3, 4], [4, 1]]
+  .map((v, i) => ['SKIN', 'sk.' + i, 'AL', T, 'lf', '', '', v[0], v[1]]);
+
+const CASES = {
+  rectPlate: sheet(['PLATE', 'pl', 'SM', 12, 'RECT', 'bc', B, H]).concat(
+    [['MODULE', 'md.a', 'pl', 'bc', 0, 0, 0, 'YZ'], ['MODULE', 'md.a', 'BASE', 'pl', 'bc'],
+     ['ASSY', 'as.a', 'md.a', 'ADD', 0, 0, 0], ['END']]),
+  polyCcw: sheet(['PLATE', 'pl', 'SM', 12, 'POLY', 'o'].concat(rect(B, H)), ...tail('pl')),
+  polyCw:  sheet(['PLATE', 'pl', 'SM', 12, 'POLY', 'o', -B / 2, 0, -B / 2, H, B / 2, H, B / 2, 0], ...tail('pl')),
+  polyPt:  sheet(['PLATE', 'pl', 'SM', 12, 'POLY', 'o', -B / 2, 0, B / 2, 0], ['PT', B / 2, H, -B / 2, H], ...tail('pl')),
+
+  prism:   sheet(...box, ...tail('lf')),
+  taper:   sheet(['PLATE', 's.a', 'SM', 1, 'RECT', 'bc', B, H], ['PLATE', 's.b', 'SM', 1, 'RECT', 'bc', B / 2, H / 2],
+                 ['TAPER', 'tp', 's.a', 's.b', 'bc', 'bc', 'bc', L],
+                 ['MODULE', 'md.a', 'tp', 'bc', 0, 0, 0, 'YZ'], ['MODULE', 'md.a', 'BASE', 'tp', 'bc'],
+                 ['ASSY', 'as.a', 'md.a', 'ADD', 0, 0, 0], ['END']),
+  loft2:   sheet(HO('s.a', B, H), HO('s.b', B / 2, H / 2), ['LOFT', 'lf', 's.a', 0], ['LOFT', 'lf', 's.b', L], ...tail('lf')),
+  loft3:   sheet(HO('s.a', B, H), HO('s.m', B * 0.75, H * 0.75), HO('s.b', B / 2, H / 2),
+                 ['LOFT', 'lf', 's.a', 0], ['LOFT', 'lf', 's.m', L / 2], ['LOFT', 'lf', 's.b', L], ...tail('lf')),
+  smooth:  sheet(HO('s.a', B, H), HO('s.m', B * 0.75, H * 0.75), HO('s.b', B / 2, H / 2),
+                 ['LOFT', 'lf', 's.a', 0], ['LOFT', 'lf', 's.m', L / 2], ['LOFT', 'lf', 's.b', L],
+                 ['LOFT', 'lf', 'SMOOTH', 6], ...tail('lf')),
+  bulge:   sheet(HO('s.a', B, H), HO('s.m', B * 1.5, H * 1.5), HO('s.b', B, H),
+                 ['LOFT', 'lf', 's.a', 0], ['LOFT', 'lf', 's.m', L / 2], ['LOFT', 'lf', 's.b', L], ...tail('lf')),
+  bulgeS:  sheet(HO('s.a', B, H), HO('s.m', B * 1.5, H * 1.5), HO('s.b', B, H),
+                 ['LOFT', 'lf', 's.a', 0], ['LOFT', 'lf', 's.m', L / 2], ['LOFT', 'lf', 's.b', L],
+                 ['LOFT', 'lf', 'SMOOTH', 8], ...tail('lf')),
+
+  shell:   sheet(...box, ['SKIN', 'sk', 'AL', T, 'lf'], ...tail('sk')),
+  shellOut: sheet(...box, ['SKIN', 'sk', 'AL', T, 'lf', '', '', '', '', 'OUT'], ...tail('sk')),
+  panels:  sheet(...box, ...panels, ...tail('sk.0', 'sk.1', 'sk.2', 'sk.3')),
+  onePanel: sheet(...box, panels[0], ...tail('sk.0')),
+  halfLen: sheet(HO('s.a', B, H), HO('s.m', B, H), HO('s.b', B, H),
+                 ['LOFT', 'lf', 's.a', 0], ['LOFT', 'lf', 's.m', L / 2], ['LOFT', 'lf', 's.b', L],
+                 ['SKIN', 'sk', 'AL', T, 'lf', 0, L / 2], ...tail('sk')),
+  resample: sheet(HO('s.a', B, H), ['HOLE', 's.b', 'POLY', 'o'].concat(oct(150)),
+                 ['LOFT', 'lf', 's.a', 0, 'mc'], ['LOFT', 'lf', 's.b', L], ['LOFT', 'lf', 'RESAMPLE', 16], ...tail('lf')),
+
+  /* refused */
+  badCount: sheet(HO('s.a', B, H), ['HOLE', 's.b', 'POLY', 'o'].concat(oct(150)),
+                 ['LOFT', 'lf', 's.a', 0], ['LOFT', 'lf', 's.b', L], ...tail('lf')),
+  badOne:   sheet(HO('s.a', B, H), ['LOFT', 'lf', 's.a', 0], ...tail('lf')),
+  badOrder: sheet(...box, ['LOFT', 'lf', 's.a', L / 2], ...tail('lf')),
+  badSta:   sheet(...box, ['SKIN', 'sk', 'AL', T, 'lf', 0, 1234], ...tail('sk')),
+  badV:     sheet(...box, ['SKIN', 'sk', 'AL', T, 'lf', '', '', 1, 9], ...tail('sk')),
+  badLoft:  sheet(...box, ['SKIN', 'sk', 'AL', T, 'nope'], ...tail('lf')),
+  badPt:    sheet(['PT', 1, 2, 3, 4], ...box, ...tail('lf')),
+  badPoly:  sheet(['PLATE', 'pl', 'SM', 12, 'POLY', 'o', 0, 0, 100, 0], ...tail('pl')),
+  cutLoft:  sheet(...box, ['HOLE', 'ho', 'CIRC', 'mc', 50], ['CUT', 'lf', 0, 100, 'ho'], ...tail('lf'))
+};
+
+let bad = 0, checks = 0;
+const ok = (c, what, d) => {
+  checks++;
+  if (c) { console.log('  ok    ' + what); return; }
+  bad++;
+  console.log('  FAIL  ' + what + (d ? '  [' + d + ']' : ''));
+};
+const near = (a, b, t) => Math.abs(a - b) <= (t === undefined ? 0.002 : t);
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium',
+    args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  await page.route('**/{unpkg.com,cdnjs.cloudflare.com}/**', r =>
+    r.fulfill({ contentType: 'application/javascript', body: LIB(r.request().url()) }));
+  const errs = [];
+  page.on('pageerror', e => errs.push(String(e).slice(0, 200)));
+  page.on('dialog', async d => { await d.dismiss(); });
+  await page.goto('file://' + SP + '/host_test.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(2500);
+
+  const R = {};
+  console.log('case         placed  err            kg');
+  for (const k of Object.keys(CASES)) {
+    const b = await page.evaluate(async rows => {
+      window.__b = null;
+      const on = e => { if (e.data && e.data.plate3d === 'built') window.__b = e.data; };
+      window.addEventListener('message', on);
+      window.postMessage({ plate3d: 'rows', rows: rows, name: 'loft' }, '*');
+      await new Promise(r => setTimeout(r, 1500));
+      window.removeEventListener('message', on);
+      const t = ((document.getElementById('pb-total') || {}).innerText || '').match(/([\d.]+) kg/);
+      return { built: window.__b, kg: t ? +t[1] : -1,
+               panel: ((document.getElementById('pb-result') || {}).innerText || '').replace(/\n/g, ' | ') };
+    }, CASES[k]);
+    R[k] = { kg: b.kg, panel: b.panel, placed: b.built ? b.built.placed : -1,
+             errors: b.built ? b.built.errors : -1 };
+    console.log('  ' + k.padEnd(11) + String(R[k].placed).padStart(5) +
+      String(R[k].errors).padStart(5) + String(R[k].kg).padStart(14));
+  }
+  console.log('');
+
+  /* ---- POLY ---- */
+  ok(R.polyCcw.errors === 0 && near(R.polyCcw.kg, R.rectPlate.kg),
+     'a POLY that spells a rectangle weighs what PLATE RECT does', R.polyCcw.kg + ' vs ' + R.rectPlate.kg);
+  ok(near(R.polyCw.kg, R.rectPlate.kg), 'written clockwise it is the same plate', String(R.polyCw.kg));
+  ok(near(R.polyPt.kg, R.rectPlate.kg), 'carried on with a PT row it is the same plate', String(R.polyPt.kg));
+
+  /* ---- LOFT ---- */
+  ok(R.prism.errors === 0 && near(R.prism.kg, B * H * L * RHO),
+     'a loft through two equal sections is a prism', R.prism.kg + ' vs ' + (B * H * L * RHO));
+  ok(near(R.loft2.kg, R.taper.kg), 'a loft through two sections is exactly their TAPER',
+     R.loft2.kg + ' vs ' + R.taper.kg);
+  ok(near(R.loft3.kg, R.loft2.kg), 'a section on the straight line between its neighbours adds nothing',
+     R.loft3.kg + ' vs ' + R.loft2.kg);
+  ok(near(R.smooth.kg, R.loft2.kg, 0.01), 'SMOOTH through sections on a line is still that line',
+     R.smooth.kg + ' vs ' + R.loft2.kg);
+  ok(R.bulgeS.errors === 0 && R.bulgeS.kg > R.bulge.kg * 1.02,
+     'SMOOTH through a bulge is fuller than straight lines through it', R.bulgeS.kg + ' vs ' + R.bulge.kg);
+  ok(R.resample.errors === 0 && R.resample.placed === 1,
+     'RESAMPLE lets a 4-point and an 8-point section run together', R.resample.panel.slice(0, 160));
+
+  /* ---- SKIN ---- */
+  const shellKg = (B * H - (B - 2 * T) * (H - 2 * T)) * L * RHO;
+  ok(R.shell.errors === 0 && near(R.shell.kg, shellKg),
+     'a skin the whole way round a box is outer minus inner, by hand', R.shell.kg + ' vs ' + shellKg.toFixed(3));
+  ok(near(R.panels.kg, R.shell.kg), 'four panels add up to the whole skin', R.panels.kg + ' vs ' + R.shell.kg);
+  ok(R.onePanel.kg > 0 && R.onePanel.kg < R.shell.kg, 'one panel is part of it', String(R.onePanel.kg));
+  ok(R.shellOut.kg > R.shell.kg, 'thickness OUT weighs more than IN', R.shellOut.kg + ' vs ' + R.shell.kg);
+  ok(near(R.halfLen.kg, R.shell.kg / 2), 'a skin over half the stations weighs half', R.halfLen.kg + ' vs ' + R.shell.kg / 2);
+
+  /* ---- refusals ---- */
+  [['badCount', /has 8 points and .* has 4/, 'sections with different point counts'],
+   ['badOne', /runs through at least two/, 'a loft with one section'],
+   ['badOrder', /does not come after the one before/, 'stations out of order'],
+   ['badSta', /is not one of LF's stations/, 'a skin ending between stations'],
+   ['badV', /numbered 1 to 4/, 'a point number that is not on the outline'],
+   ['badLoft', /is not a LOFT that has been started/, 'a skin on a loft that does not exist'],
+   ['badPt', /PT with no POLY above it/, 'a PT row with nothing to carry on'],
+   ['badPoly', /POLY has 2 points/, 'an outline of two points'],
+   ['cutLoft', /CUT LF .* is lofted/, 'a CUT aimed at a loft']]
+  .forEach(e => ok(e[1].test(R[e[0]].panel), 'refused: ' + e[2], R[e[0]].panel.slice(0, 200)));
+
+  ok(!errs.length, 'no script errors', errs.join(' ; '));
+  console.log('\n' + (bad ? bad + ' of ' + checks + ' FAILED' : 'all ' + checks + ' checks pass'));
+  await browser.close();
+  process.exit(bad ? 1 : 0);
+})();
