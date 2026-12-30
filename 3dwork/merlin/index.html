@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merlin V-1650-7 3D</title>
+<link rel="preload" href="./env.bin" as="fetch" crossorigin>
+<style>
+  * { box-sizing: border-box; } html, body { margin: 0; height: 100%; background: #1a2029; color: #e6ebf0; font: 14px/1.5 system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; overflow: hidden; }
+  [hidden] { display: none !important; }
+  #view { position: fixed; inset: 0; } #view canvas { display: block; width: 100%; height: 100%; outline: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  #bar { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; }
+  #bar button, #side button { display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid #ffffff22; background: #141a22cc; }
+  #bar button:hover, #side button:hover, .menu button:hover { background: #2a3542; } #bar button.on { background: #dfe6ec; color: #141a22; border-color: #dfe6ec; }
+  button:focus-visible { outline: 2px solid #8fc1ee; outline-offset: 2px; }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  #side { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; }
+  .menu { position: absolute; display: grid; gap: 2px; padding: 6px; border-radius: 10px; background: #141a22f2; border: 1px solid #ffffff22; max-height: calc(100% - 80px); overflow: auto; } .menu button { text-align: left; border: 0; background: none; padding: 9px 12px; border-radius: 6px; } .menu button.on { background: #dfe6ec; color: #141a22; }
+  #parts { right: 12px; top: 60px; }
+  #panel { position: absolute; left: 12px; right: 12px; bottom: 60px; display: grid; grid-template-columns: 1fr 1.15fr; gap: 4px 28px; padding: 9px 14px 8px; border-radius: 10px; background: #0f151dc4; border: 1px solid #ffffff22; }
+  .row { display: grid; grid-template-columns: 58px 1fr auto; align-items: center; gap: 10px; } .row input { width: 100%; height: 28px; margin: 0; accent-color: #f0a02c; } output { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sub { display: flex; flex-direction: column; font-size: 13px; color: #c6d0da; font-variant-numeric: tabular-nums; line-height: 1.45; } #rSlow { color: #93a1af; font-size: 12px; }
+  #cmp { display: grid; grid-template-columns: 1fr auto; gap: 1px 14px; } .b { grid-column: 1; display: grid; grid-template-columns: 52px 1fr 78px; align-items: center; gap: 8px; font-size: 13px; } .b i { height: 12px; } .b u { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #3987e5; } .b #bM { background: #d98a1f; } .b b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; } .r { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; justify-content: center; min-width: 92px; } .r strong { font-size: 17px; line-height: 1.25; white-space: nowrap; } .r span { font-size: 12px; color: #c6d0da; }
+  #note { grid-column: 2; margin: 0; font-size: 11px; line-height: 1.35; color: #a3b0bd; } #bStart.call { background: #d98a1f; border-color: #d98a1f; color: #14100a; animation: call 1.6s ease-in-out infinite; } @keyframes call { 50% { box-shadow: 0 0 0 6px #d98a1f55; } }
+  #card { position: absolute; left: 12px; top: 12px; width: min(340px, calc(100% - 140px)); padding: 12px 40px 12px 14px; border-radius: 10px; background: #141a22e8; border: 1px solid #ffffff22; } #card h2 { margin: 0 0 4px; font-size: 16px; line-height: 1.35; } #card p { margin: 0; color: #c6d0da; } #cardX { position: absolute; right: 4px; top: 4px; width: 36px; height: 36px; border: 0; background: none; font-size: 20px; }
+  #load { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; background: #1a2029; transition: opacity .5s; } #load.done { opacity: 0; pointer-events: none; } #load.err #loadBox { display: none; } #loadBox { width: 220px; height: 3px; background: #ffffff1f; border-radius: 2px; overflow: hidden; margin: auto; } #loadB { height: 100%; width: 0; background: #dfe6ec; transition: width .25s; }
+  #load2, #hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 64px; padding: 5px 12px; border-radius: 20px; background: #141a22cc; color: #c6d0da; font-size: 13px; white-space: nowrap; pointer-events: none; transition: opacity .6s; } #hint { bottom: auto; top: 16px; } #hint.gone { opacity: 0; }
+  #tap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 12px 20px; border-radius: 24px; border: 1px solid #ffffff44; background: #141a22cc; }
+  @media (max-width: 900px) { #bar { gap: 5px; } #bar button { padding: 0 9px; gap: 5px; font-size: 13px; } }
+  @media (max-width: 780px) { #bar { left: 0; right: 0; bottom: 0; gap: 0; background: #141a22ee; padding-bottom: env(safe-area-inset-bottom); } #bar button { flex: 1; flex-direction: column; justify-content: center; gap: 2px; height: 52px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 11px; line-height: 1.2; } #panel { left: 0; right: 0; bottom: 52px; grid-template-columns: 1fr; gap: 1px; padding: 6px 12px 5px; border-radius: 0; border-width: 1px 0 0; background: #0f151de0; } .sub { flex-direction: row; gap: 12px; order: 1; font-size: 11.5px; flex-wrap: wrap; } .row:nth-child(2) { order: 2; } #cmp { order: 3; } #note { order: 4; grid-column: 1; font-size: 10px; } #rSlow { display: none; } #load2 { bottom: 64px; } #side { right: 8px; top: 8px; } #card { left: 8px; right: 8px; width: auto; top: 56px; padding: 9px 38px 9px 12px; font-size: 13px; } #hint { top: 60px; } }
+  @media (max-width: 430px) { #bar button { font-size: 10px; letter-spacing: -.02em; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="view">
+  <div id="bar">
+    <button id="bStart"><svg viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z"/></svg><span>Start</span></button>
+    <button id="bCut"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M12 3v18M12 12l8-5"/></svg><span>Cutaway</span></button>
+    <button id="bAir"><svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7a2.500 2.500 0 1 1-2.500 2.500"/></svg><span>Airflow</span></button>
+    <button id="bProp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M12 10c-2.500-3-2-6 0-8 2 2 2.500 5 0 8zM12 14c2.500 3 2 6 0 8-2-2-2.500-5 0-8zM14 12c3-2.500 6-2 8 0-2 2-5 2.500-8 0zM10 12c-3 2.500-6 2-8 0 2-2 5-2.500 8 0z"/></svg><span>Propeller</span></button>
+    <button id="bAsm"><svg viewBox="0 0 24 24"><path d="M4 14h7v6H4zM13 14h7v6h-7zM8.500 4h7v6h-7z"/></svg><span>Assemble</span></button>
+    <button id="bReset"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4.500h4.500"/></svg><span>Reset</span></button>
+  </div>
+  <div id="side"><button id="bInfo">Parts</button><button id="bLang">EN</button></div>
+  <div id="panel">
+    <div class="row"><label for="sRpm">RPM</label><input id="sRpm" type="range" min="600" max="3000" step="50" value="3000"><output id="vRpm"></output></div>
+    <div class="row"><label for="sAlt">Altitude</label><input id="sAlt" type="range" min="5000" max="25000" step="100" value="5000"><output id="vAlt"></output></div>
+    <div class="sub"><span id="rProp"></span><span id="rSc"></span><span id="rSlow"></span></div>
+    <div id="cmp"><div class="b"><span id="nA"></span><i><u id="bA"></u></i><b id="hA"></b></div><div class="b"><span id="nM"></span><i><u id="bM"></u></i><b id="hM"></b></div><div class="r"><strong id="more"></strong><span id="rAir"></span></div></div>
+    <p id="note"></p>
+  </div><div id="parts" class="menu" hidden></div>
+  <div id="card" role="status" hidden><h2 id="cardH"></h2><p id="cardP"></p><button id="cardX" aria-label="Close">×</button></div>
+  <div id="hint"></div><button id="tap" hidden></button>
+  <div id="load" class=""><div id="loadT"></div><div id="loadBox"><div id="loadB"></div></div></div>
+</div>
+<script src="./viewer.js"></script>
+</body>
+</html>
