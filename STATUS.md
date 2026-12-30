@@ -375,6 +375,7 @@ git status --short     # 비어 있어야 한다
 - **`3dwork/p51-mustang/` — 보기 화면 v0.23 : Reset 이 주소에서 준 도색(태극)으로 돌아감** · 이 커밋 · **공개 주소에 바로 나감**(티스토리 글 /373 의 3D 창) — 형상 파일은 그대로, 판 번호 `?v=0.23`.
 - **`3dwork/p51-mustang/post.html` — 새 단추(Propeller · Guns · Bombs · Skin) 설명** · 이 커밋 · 글 원본만 — 티스토리 글(/373)에는 이 본문을 HTML 모드로 저장해야 반영된다.
 - **`3dwork/p51-mustang/` — 보기 화면 v0.22 : Guns · Bombs 단추, Skin 안쪽(연료탱크 · 냉각기 · 무전기)** · 이 커밋 · **공개 주소에 바로 나감**(티스토리 글 /373 의 3D 창) — 네 파일 모두 바뀜. 옛 캐시와 섞이지 않게 파일 주소에 `?v=0.22` 를 붙였다. 다음 판에서도 이 번호를 올릴 것.
+- **`3dwork/merlin/post.html` — 글 본문에 영상 칸 넣음** · 이 커밋 · 글 본문 사본만.
 - **`3dwork/merlin/` — 배경에 떠다니던 하얀 입자를 뺌** · 이 커밋 · 엔진 안 공기 흐름(Airflow)은 그대로. 대표 그림도 다시 찍음.
 - **`3dwork/merlin/img/power-by-altitude.png` — 그래프 아래 빈 여백 자름** · 이 커밋 · 그림만.
 - **`3dwork/merlin/` — 멀린 V-1650-7 엔진 보기 화면과 티스토리 글 본문** · 이 커밋 · `index.html` · `viewer.js` · `env.bin` · `img/` · `post.html` · **새 파일만**, 공개 주소에 바로 나감 — 티스토리 글에 iframe 으로 넣는 화면 : `https://macrobim.github.io/macroBIM/3dwork/merlin/?lang=ko`. Start · RPM · Altitude(5,000~25,000 ft 두 엔진 마력 비교) · Cutaway · Airflow · Propeller · Assemble. 바깥에서 받는 파일 없음.
