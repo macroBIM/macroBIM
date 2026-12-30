@@ -372,6 +372,7 @@ git status --short     # 비어 있어야 한다
 
 ### 2026-12-30
 
+- **`3dwork/p51-mustang/post.html` — 새 단추(Propeller · Guns · Bombs · Skin) 설명** · 이 커밋 · 글 원본만 — 티스토리 글(/373)에는 이 본문을 HTML 모드로 저장해야 반영된다.
 - **`3dwork/p51-mustang/` — 보기 화면 v0.22 : Guns · Bombs 단추, Skin 안쪽(연료탱크 · 냉각기 · 무전기)** · 이 커밋 · **공개 주소에 바로 나감**(티스토리 글 /373 의 3D 창) — 네 파일 모두 바뀜. 옛 캐시와 섞이지 않게 파일 주소에 `?v=0.22` 를 붙였다. 다음 판에서도 이 번호를 올릴 것.
 - **`3dwork/merlin/` — 배경에 떠다니던 하얀 입자를 뺌** · 이 커밋 · 엔진 안 공기 흐름(Airflow)은 그대로. 대표 그림도 다시 찍음.
 - **`3dwork/merlin/img/power-by-altitude.png` — 그래프 아래 빈 여백 자름** · 이 커밋 · 그림만.
