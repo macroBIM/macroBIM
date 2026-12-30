@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spitfire wing shape comparison</title>
+<style>
+  * { box-sizing: border-box; } html, body { margin: 0; height: 100%; background: #1a2029; color: #e6ebf0; font: 14px/1.5 system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; } button:focus-visible { outline: 2px solid #8fc1ee; outline-offset: 2px; }
+  #app { height: 100%; display: grid; grid-template: "plan side" 1fr "bar bar" auto / minmax(0, 1.45fr) minmax(0, 1fr); gap: 0 8px; }
+  #plan { grid-area: plan; width: 100%; height: 100%; min-height: 0; display: block; padding: 8px 0 0 8px; }
+  #side { grid-area: side; padding: 58px 18px 0 6px; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+  #say { margin: 0; font-size: 16px; line-height: 1.5; min-height: 4.5em; word-break: keep-all; }
+  .stat { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 10px; } .stat span { color: #aebac6; } .stat b { font-size: 24px; line-height: 1.1; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .track { grid-column: 1 / 3; height: 6px; border-radius: 3px; background: #ffffff14; position: relative; } .track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #e9b44c; transition: width .5s; } #sDepth .track i { background: #8fc1ee; } .track u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #e6ebf0; }
+  #cut { width: 100%; height: auto; display: block; }
+  .cap { color: #aebac6; font-size: 12.5px; margin: 0; }
+  #bar { grid-area: bar; display: flex; gap: 6px; padding: 8px 12px 12px; } #bar button { height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #ffffff22; background: #141a22cc; } #bar button:hover { background: #2a3542; } #bar button.on { background: #dfe6ec; color: #141a22; border-color: #dfe6ec; }
+  #bLang { position: absolute; right: 12px; top: 12px; height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid #ffffff22; background: #141a22cc; }
+  svg text { fill: #aebac6; font-size: 13px; } 
+  @media (max-width: 640px) {
+    #app { grid-template: "plan" minmax(0, 1fr) "side" auto "bar" auto / minmax(0, 1fr); gap: 0; } #plan { padding: 4px 0 0; }
+    #side { padding: 0 12px 8px; gap: 8px; } #say { font-size: 14px; min-height: 4.5em; } .stat b { font-size: 18px; } #cut, #cutCap { display: none; }
+    #bar { padding: 0; gap: 0; background: #141a22; } #bar button { flex: 1; height: 50px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 12px; } svg text { font-size: 17px; } #bLang { height: 36px; right: 8px; top: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <svg id="plan" viewBox="-250 -238 500 490" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Wing seen from above with its lift distribution">
+    <text id="tLift" x="-244" y="-222"></text>
+    <path id="liftG" fill="none" stroke="#e6ebf0" stroke-width="1.6" stroke-dasharray="5 5" opacity=".7"/>
+    <path id="lift" fill="#e9b44c33" stroke="#e9b44c" stroke-width="2.4"/>
+    <line x1="-246" x2="246" y1="-126" y2="-126" stroke="#ffffff30"/>
+    <path id="body" fill="#2b3540" stroke="#ffffff2e"/>
+    <path id="wing" fill="#6f8296" stroke="#c9d5e0" stroke-width="1.6"/>
+    <path id="ghost" fill="none" stroke="#e6ebf0" stroke-width="1.6" stroke-dasharray="5 5" opacity=".9"/>
+    <path id="fusO" fill="#2b3540" stroke="#ffffff2e"/>
+    <g id="inside" fill="#141a2299" stroke="#141a22" stroke-width="1.4"></g>
+    <g id="cutL" stroke="#8fc1ee" stroke-width="2"></g>
+    <text id="tIn" x="-244" y="150"></text><text id="tIn2" x="-244" y="170"></text>
+  </svg>
+  <div id="side">
+    <p id="say"></p>
+    <div class="stat" id="sDrag"><span id="lDrag"></span><b id="vDrag"></b><div class="track"><i></i><u></u></div></div>
+    <div class="stat" id="sDepth"><span id="lDepth"></span><b id="vDepth"></b><div class="track"><i></i><u></u></div></div>
+    <svg id="cut" viewBox="-3 -11 104 25"><path id="cutG" fill="none" stroke="#e6ebf0" stroke-width=".5" stroke-dasharray="1.6 1.6"/><path id="cutP" fill="#8fc1ee33" stroke="#8fc1ee" stroke-width=".6"/></svg>
+    <p class="cap" id="cutCap"></p>
+  </div>
+  <div id="bar"></div>
+</div>
+<button id="bLang">EN</button>
+<script type="module">
+const D = {"shapes":{"spitfire":{"half":221.0,"area":238.9,"k":1.0001,"di":1.0,"lift":[0.9929,0.9921,0.9901,0.9868,0.9825,0.9769,0.9695,0.9606,0.9503,0.9386,0.9254,0.9103,0.8934,0.8751,0.8553,0.8343,0.8121,0.7886,0.7637,0.7375,0.7099,0.6811,0.651,0.62,0.5881,0.5556,0.5224,0.4888,0.4547,0.4202,0.3852,0.3497,0.3135,0.2766,0.2389,0.2005,0.1614,0.1216,0.0813,0.0407,0.0],"y":[0.0,8.68,17.34,25.98,34.57,43.11,51.59,59.99,68.29,76.49,84.57,92.52,100.33,107.99,115.47,122.78,129.9,136.82,143.53,150.01,156.27,162.29,168.05,173.56,178.79,183.75,188.43,192.82,196.91,200.7,204.18,207.34,210.18,212.7,214.89,216.75,218.28,219.47,220.32,220.83,221.0],"le":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.02,0.39,0.94,1.59,2.16,2.64,3.07,3.51,4.04,4.71,5.51,6.45,7.49,8.6,9.72,10.79,11.81,12.74,13.6,14.42,15.25,16.13,17.13,18.33,19.74,21.41,23.34,25.52,27.9,30.45,33.0],"te":[97.43,97.17,96.91,96.65,96.4,96.52,95.73,94.99,94.2,93.34,92.37,91.28,90.06,88.71,87.23,85.64,83.95,82.16,80.29,78.34,76.31,74.21,72.06,69.83,67.57,65.27,62.93,60.57,58.21,55.88,53.56,51.27,49.03,46.84,44.71,42.64,40.63,38.66,36.74,34.84,33.0],"depth":{"63.9":290,"120.0":233},"chord120":83.8},"taper":{"half":221.0,"area":238.9,"k":1.0108,"di":1.011,"lift":[1.0055,1.0029,0.9973,0.9895,0.9799,0.9688,0.9564,0.9429,0.9284,0.9131,0.897,0.8802,0.8628,0.8449,0.8264,0.8075,0.7881,0.7682,0.7478,0.727,0.7057,0.6839,0.6614,0.6383,0.6143,0.5895,0.5637,0.5367,0.5084,0.4785,0.447,0.4134,0.3777,0.3397,0.299,0.2557,0.2096,0.1606,0.1091,0.0553,0.0],"y":[0.0,8.68,17.34,25.98,34.57,43.11,51.59,59.99,68.29,76.49,84.57,92.52,100.33,107.99,115.47,122.78,129.9,136.82,143.53,150.01,156.27,162.29,168.05,173.56,178.79,183.75,188.43,192.82,196.91,200.7,204.18,207.34,210.18,212.7,214.89,216.75,218.28,219.47,220.32,220.83,221.0],"le":[-3.94,-3.43,-2.92,-2.42,-1.91,-1.41,-0.91,-0.42,0.07,0.55,1.02,1.49,1.95,2.4,2.84,3.27,3.68,4.09,4.48,4.86,5.23,5.58,5.92,6.25,6.55,6.84,7.12,7.38,7.62,7.84,8.04,8.23,8.4,8.54,8.67,8.78,8.87,8.94,8.99,9.02,9.03],"te":[99.82,98.29,96.77,95.25,93.73,92.23,90.74,89.26,87.79,86.35,84.93,83.53,82.15,80.81,79.49,78.2,76.95,75.73,74.55,73.41,72.31,71.25,70.23,69.26,68.34,67.47,66.64,65.87,65.15,64.48,63.87,63.31,62.81,62.37,61.98,61.66,61.39,61.18,61.03,60.94,60.91],"depth":{"63.9":272,"120.0":210},"chord120":75.6},"rect":{"half":221.0,"area":238.9,"k":1.0451,"di":1.045,"lift":[0.9014,0.9012,0.9004,0.8991,0.8972,0.8949,0.8919,0.8884,0.8842,0.8794,0.874,0.8678,0.8608,0.8531,0.8444,0.8349,0.8243,0.8126,0.7998,0.7858,0.7703,0.7534,0.735,0.7148,0.6928,0.6688,0.6427,0.6144,0.5837,0.5504,0.5145,0.4758,0.4342,0.3896,0.342,0.2914,0.2378,0.1816,0.1228,0.0621,0.0],"y":[0.0,8.68,17.34,25.98,34.57,43.11,51.59,59.99,68.29,76.49,84.57,92.52,100.33,107.99,115.47,122.78,129.9,136.82,143.53,150.01,156.27,162.29,168.05,173.56,178.79,183.75,188.43,192.82,196.91,200.7,204.18,207.34,210.18,212.7,214.89,216.75,218.28,219.47,220.32,220.83,221.0],"le":[2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55,2.55],"te":[80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36,80.36],"depth":{"63.9":238,"120.0":216},"chord120":77.8},"clipped":{"half":193.0,"area":226.3,"k":1.0083,"di":1.322,"lift":[1.1007,1.0999,1.098,1.0948,1.0905,1.0854,1.0784,1.0699,1.0601,1.049,1.0366,1.0227,1.0073,0.9902,0.9717,0.9516,0.9304,0.9079,0.8843,0.8594,0.8334,0.8061,0.7775,0.7476,0.7164,0.684,0.6503,0.6155,0.5795,0.5422,0.5035,0.4631,0.4208,0.3764,0.3298,0.2808,0.2292,0.1752,0.1186,0.06,0.0],"y":[0.0,7.58,15.14,22.68,30.19,37.65,45.05,52.39,59.64,66.8,73.86,80.8,87.62,94.3,100.84,107.23,113.44,119.49,125.34,131.01,136.47,141.72,146.76,151.57,156.14,160.47,164.56,168.39,171.96,175.27,178.31,181.07,183.55,185.75,187.67,189.29,190.62,191.66,192.41,192.85,193.0],"le":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.12,0.51,0.99,1.53,2.01,2.43,2.79,3.13,3.49,3.89,4.35,4.9,5.56,6.27,6.99,7.65,8.22,8.73,9.19,9.66,10.14,10.57,10.95,11.26,11.52,11.72,11.86,11.94,11.97],"te":[97.43,97.21,96.98,96.75,96.53,97.08,96.33,95.66,95.02,94.35,93.63,92.84,91.97,91.01,89.97,88.84,87.64,86.38,85.05,83.67,82.26,80.81,79.34,77.85,76.33,74.81,73.29,71.84,70.48,69.25,68.15,67.18,66.28,65.48,64.76,64.13,63.59,63.16,62.83,62.63,62.57],"depth":{"63.9":290,"120.0":233},"chord120":83.8},"extended":{"half":241.0,"area":247.2,"k":1.0052,"di":0.845,"lift":[0.9392,0.9383,0.9362,0.9328,0.9285,0.922,0.914,0.9045,0.8934,0.8807,0.866,0.8494,0.831,0.8112,0.7899,0.7672,0.743,0.7172,0.6898,0.661,0.6312,0.6009,0.5701,0.5386,0.5064,0.4735,0.4402,0.4068,0.3733,0.34,0.3069,0.2743,0.2422,0.2108,0.1801,0.1503,0.1214,0.0931,0.0648,0.034,0.0],"y":[0.0,9.46,18.91,28.32,37.7,47.01,56.25,65.41,74.47,83.41,92.22,100.89,109.4,117.75,125.91,133.88,141.64,149.19,156.5,163.57,170.4,176.95,183.24,189.24,194.95,200.36,205.47,210.25,214.71,218.84,222.63,226.08,229.18,231.93,234.32,236.35,238.01,239.31,240.23,240.79,240.98],"le":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.37,0.99,1.7,2.31,2.83,3.32,3.88,4.61,5.62,6.81,7.98,8.98,10.08,11.25,12.35,13.48,14.65,15.83,17.03,18.24,19.42,20.62,21.83,23.08,24.33,25.55,26.7,27.64,27.85,27.85,32.07],"te":[97.43,97.15,96.87,96.58,97.08,96.15,95.32,94.48,93.56,92.52,91.33,89.96,88.43,86.75,84.91,82.94,80.83,78.6,76.21,73.66,71.07,68.63,66.4,64.15,61.68,59.03,56.42,53.93,51.53,49.21,47.0,44.91,42.99,41.26,39.73,38.41,37.32,36.48,36.28,36.28,32.07],"depth":{"63.9":290,"120.0":233},"chord120":83.8}},"tc120":0.1093,"fus":[[-83.7,13.2],[-73.1,14.6],[-67.0,15.1],[-61.0,15.6],[-42.8,16.5],[-30.6,16.8],[0.0,16.9],[9.6,17.4],[18.1,17.4],[32.9,17.4],[45.1,17.2],[60.2,16.9],[73.2,16.4],[89.4,16.0],[104.6,15.7],[119.8,14.7],[135.7,13.5],[151.4,11.5],[167.4,9.8],[183.4,8.4],[202.5,7.4],[222.2,5.2],[234.0,3.1],[241.0,1.7]],"tail":[[9.7,209.174,247.808],[12.5,202.5,251.286],[15.3,206.072,252.226],[18.2,206.918,252.226],[21.0,206.918,252.226],[23.8,207.388,252.226],[26.7,207.858,252.226],[29.5,208.234,252.226],[32.3,208.704,252.226],[35.2,209.174,251.756],[38.0,210.02,251.286],[40.8,210.49,251.286],[43.7,211.806,250.91],[46.5,212.746,250.44],[49.3,214.062,249.97],[52.2,215.378,249.124],[55.0,216.694,248.654],[57.8,218.48,247.808],[60.7,220.736,246.868],[62.2,225.53,243.39],[63.0,233.52,234.46]],"le":-23.5,"spar":22.0,"well":[63.9,14.2,12.5]};
+const $ = i => document.getElementById(i), S = D.shapes, names = { spitfire: 'Spitfire', taper: 'Tapered', rect: 'Straight', clipped: 'Clipped', extended: 'Extended' };
+const T = {
+  ko: { lift: '양력이 폭을 따라 퍼진 모양 (점선: 스핏파이어)', in1: '날개 속: 접힌 바퀴,', in2: '기관포, 기관총, 탄약함', drag: '유도항력', depth: '기관총 자리의 날개 두께', cut: '파란 선에서 자른 날개 단면 (점선: 스핏파이어). 넓이와 두께 비율이 같다고 보고 계산했습니다.', base: '기준',
+    say: { spitfire: '타원형 날개는 끝까지 도톰하게 버티다가 끝에서 둥글게 사라집니다. 양력도 타원 모양으로 고르게 퍼집니다.', taper: '곧게 좁아지는 날개입니다. 저항은 거의 같은데, 기관총이 들어갈 바깥쪽이 얇아집니다.', rect: '네모난 날개는 바깥쪽 끝까지 양력이 커서 끝에서 공기가 세게 말립니다. 바퀴가 들어갈 안쪽도 얇아집니다.', clipped: '실제로 있던, 끝을 잘라 낸 스핏파이어입니다. 옆으로 빨리 구르는 대신 유도항력이 크게 늘어납니다.', extended: '실제로 있던, 끝을 늘린 고고도용 스핏파이어입니다. 폭이 길어져 유도항력이 줄어듭니다.' } },
+  en: { lift: 'Lift along the span (dashed: Spitfire)', in1: 'Inside: folded wheels,', in2: 'cannon, guns, ammunition', drag: 'Induced drag', depth: 'Wing depth at the guns', cut: 'Wing section at the blue line (dashed: Spitfire), assuming equal area and thickness ratio.', base: 'baseline',
+    say: { spitfire: 'The ellipse stays deep far outboard, then rounds off at the tip. Its lift spreads in an ellipse too.', taper: 'A straight taper has almost the same drag, but the outer wing, where the guns sit, gets thinner.', rect: 'A straight wing carries too much lift near the tips, so the air curls harder there. The wheel bay gets thinner too.', clipped: 'A real variant with the tips cut off. It rolled faster, at the price of much more induced drag.', extended: 'A real high-altitude variant with longer tips. More span means less induced drag.' } } };
+const q = new URLSearchParams(location.search); let lang = q.get('lang') === 'en' ? 'en' : 'ko', cur = names[q.get('shape')] ? q.get('shape') : 'spitfire';
+const f = v => v.toFixed(1), L = D.le;
+const both = (pts) => 'M' + pts.map(p => f(p[0]) + ' ' + f(p[1])).join('L') + 'L' + pts.slice().reverse().map(p => f(-p[0]) + ' ' + f(p[1])).join('L') + 'Z';
+const wingPath = s => { const a = s.y.map((y, i) => [y, L + s.le[i]]), b = s.y.map((y, i) => [y, L + s.te[i]]); return 'M' + [...a, ...b.slice().reverse(), ...b.map(p => [-p[0], p[1]]), ...a.slice().reverse().map(p => [-p[0], p[1]])].map(p => f(p[0]) + ' ' + f(p[1])).join('L') + 'Z'; };
+const liftPath = s => { const n = s.lift.length, p = s.lift.map((g, i) => [Math.sin(i / (n - 1) * Math.PI / 2) * s.half, -126 - g * 68]); return 'M' + p.slice().reverse().map(a => f(-a[0]) + ' ' + f(a[1])).join('L') + 'L' + p.map(a => f(a[0]) + ' ' + f(a[1])).join('L'); };
+// NACA 22xx 단면
+const foil = (c, tc) => { const yt = x => 5 * tc * (.2969 * Math.sqrt(x) - .126 * x - .3516 * x * x + .2843 * x ** 3 - .1036 * x ** 4), yc = x => x < .2 ? .02 / .04 * (.4 * x - x * x) : .02 / .64 * (.6 + .4 * x - x * x), u = [], l = []; for (let i = 0; i <= 40; i++) { const x = (1 - Math.cos(i / 40 * Math.PI)) / 2; u.push([x * c, -(yc(x) + yt(x)) * c]); l.push([x * c, -(yc(x) - yt(x)) * c]); } return 'M' + [...u, ...l.reverse()].map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L') + 'Z'; };
+const x0 = 22 - .25 * S.spitfire.chord120; // 단면은 스파 자리를 맞춰 겹친다
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), blend = (a, b, t) => ({ half: a.half + (b.half - a.half) * t, chord120: a.chord120 + (b.chord120 - a.chord120) * t, y: mix(a.y, b.y, t), le: mix(a.le, b.le, t), te: mix(a.te, b.te, t), lift: mix(a.lift, b.lift, t) });
+let shown = S[cur], raf = 0;
+function draw(s) { shown = s; $('wing').setAttribute('d', wingPath(s)); $('lift').setAttribute('d', liftPath(s) + 'Z'); $('cutP').setAttribute('d', foil(s.chord120, D.tc120)); $('cutP').setAttribute('transform', `translate(${(.25 * (S.spitfire.chord120 - s.chord120)).toFixed(2)} 0)`);
+  const c = 120, at = k => { for (let i = 1; i < s.y.length; i++) if (s.y[i] >= c) { const t = (c - s.y[i - 1]) / (s.y[i] - s.y[i - 1]); return s[k][i - 1] + (s[k][i] - s[k][i - 1]) * t; } return 0; }; $('cutL').innerHTML = [1, -1].map(g => `<line x1="${g * c}" x2="${g * c}" y1="${f(L + at('le') - 6)}" y2="${f(L + at('te') + 6)}"/>`).join(''); }
+function go(k) { cur = k; text(); const a = shown, b = S[k]; cancelAnimationFrame(raf); if (matchMedia('(prefers-reduced-motion: reduce)').matches || q.has('still')) return draw(b); const t0 = performance.now(); const step = n => { const t = Math.min(1, (n - t0) / 550), e = t * t * (3 - 2 * t); draw(t < 1 ? blend(a, b, e) : b); if (t < 1) raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); }
+function text() { const t = T[lang], s = S[cur], p = Math.round((s.di - 1) * 100), d = s.depth['120.0']; document.documentElement.lang = lang; $('bLang').textContent = lang === 'ko' ? 'EN' : '한국어';
+  $('tLift').textContent = t.lift; $('tIn').textContent = t.in1; $('tIn2').textContent = t.in2; $('lDrag').textContent = t.drag; $('lDepth').textContent = t.depth; $('cutCap').textContent = t.cut; $('say').textContent = t.say[cur];
+  $('vDrag').textContent = cur === 'spitfire' ? t.base : (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + '%'; $('vDepth').textContent = d + ' mm';
+  document.querySelector('#sDrag i').style.width = s.di / 1.4 * 100 + '%'; document.querySelector('#sDrag u').style.left = 100 / 1.4 + '%'; document.querySelector('#sDepth i').style.width = d / 260 * 100 + '%'; document.querySelector('#sDepth u').style.left = S.spitfire.depth['120.0'] / 260 * 100 + '%';
+  for (const b of $('bar').children) { const on = b.dataset.k === cur; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
+for (const k in names) { const b = document.createElement('button'); b.textContent = names[k]; b.dataset.k = k; b.onclick = () => go(k); $('bar').append(b); }
+$('bLang').onclick = () => { lang = lang === 'ko' ? 'en' : 'ko'; text(); };
+const nose = [[0, -108.6], [6, -105], [10, -97]], fus = D.fus.map(a => [a[1], a[0]]);
+$('fusO').setAttribute('d', both([...nose, ...fus])); $('body').setAttribute('d', 'M' + [...D.tail.map(a => [a[0], a[1]]), ...D.tail.slice().reverse().map(a => [a[0], a[2]]), ...D.tail.map(a => [-a[0], a[2]]), ...D.tail.slice().reverse().map(a => [-a[0], a[1]])].map(p => f(p[0]) + ' ' + f(p[1])).join('L') + 'Z');
+$('ghost').setAttribute('d', wingPath(S.spitfire)); $('liftG').setAttribute('d', liftPath(S.spitfire)); $('cutG').setAttribute('d', foil(S.spitfire.chord120, D.tc120));
+const sp = L + D.spar, R = (b, w, a, h) => [1, -1].map(g => `<rect x="${g * b - w / 2}" y="${a}" width="${w}" height="${h}" rx="1.5"/>`).join('');
+$('inside').innerHTML = [1, -1].map(g => `<circle cx="${g * D.well[0]}" cy="${D.well[1]}" r="${D.well[2]}"/>`).join('') + R(80, 3.4, sp + 2, 24) + R(101.6, 14.8, sp + 2.2, 18.4) + R(120, 3, sp + 2.5, 17) + R(150, 3, sp + 2.5, 17) + R(136, 15.6, sp + 3.5, 8);
+draw(S[cur]); text();
+</script>
+</body>
+</html>
