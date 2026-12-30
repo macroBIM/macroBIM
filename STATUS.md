@@ -372,6 +372,7 @@ git status --short     # 비어 있어야 한다
 
 ### 2026-12-30
 
+- **`3dwork/merlin/img/power-by-altitude.png` — 그래프 아래 빈 여백 자름** · 이 커밋 · 그림만.
 - **`3dwork/merlin/` — 멀린 V-1650-7 엔진 보기 화면과 티스토리 글 본문** · 이 커밋 · `index.html` · `viewer.js` · `env.bin` · `img/` · `post.html` · **새 파일만**, 공개 주소에 바로 나감 — 티스토리 글에 iframe 으로 넣는 화면 : `https://macrobim.github.io/macroBIM/3dwork/merlin/?lang=ko`. Start · RPM · Altitude(5,000~25,000 ft 두 엔진 마력 비교) · Cutaway · Airflow · Propeller · Assemble. 바깥에서 받는 파일 없음.
 - **`3dwork/p51-mustang/` — 보기 화면 v0.20 : Propeller · Skin 단추** · 이 커밋 · **공개 주소에 바로 나감**(티스토리 글 /373 의 3D 창) — 형상 파일은 그대로, `index.html` · `viewer.js` 만. `post.html` 은 발행된 글에 맞춤(영상 칸 폭).
 - **`3dwork/p51-mustang/post.html` — 유튜브 쇼츠 영상 칸 추가** · 이 커밋 · 글 원본만 — 티스토리 글(/373)에는 이 본문을 HTML 모드로 다시 넣어야 반영된다.
