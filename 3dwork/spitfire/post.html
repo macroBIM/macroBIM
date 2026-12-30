@@ -8,14 +8,23 @@
 <h2>이유 1. 끝에서 새는 공기를 줄인다: 유도항력</h2>
 <p>날개는 아랫면의 압력이 윗면보다 높아서 뜹니다. 그런데 날개 끝에서는 아래쪽 공기가 위로 돌아 올라가며 소용돌이를 만듭니다. 이 소용돌이가 비행기를 뒤로 잡아끄는 힘이 <b>유도항력(induced drag)</b>입니다.</p>
 <p>뜨는 힘이 가운데에서 끝으로 가며 타원 모양으로 줄어들 때 유도항력이 가장 작습니다. 비틀지 않은 날개라면 날개 모양을 타원으로 만들면 그렇게 됩니다. 그래서 타원형 날개는 이론으로는 가장 좋은 답입니다.</p>
-<p>그런데 직접 계산해 보면 차이가 생각보다 작습니다. 폭과 넓이가 같을 때 네모난 날개는 유도항력이 4%쯤 늘지만, 끝을 절반으로 좁힌 날개는 <b>1%</b>밖에 늘지 않습니다. 게다가 유도항력은 빠를수록 작아져서, 최고 속도 근처에서는 전체 저항의 5% 안팎입니다. 스핏파이어의 공기역학을 분석한 애크로이드(J. A. D. Ackroyd)도 타원의 이점은 "대개 작다(often slight)"고 썼습니다.</p>
-<p>만들기 쉬운 곧은 날개로도 거의 같은 효과를 얻을 수 있었다는 뜻입니다. 그렇다면 왜 굳이 타원이었을까요?</p>
+<p style="text-align:center"><img src="https://macrobim.github.io/macroBIM/3dwork/spitfire/img/lift.png" alt="날개 폭을 따라 퍼진 양력 그래프. 네모난 날개는 끝 쪽 양력이 스핏파이어보다 크다" style="max-width:100%;height:auto"></p>
+<p style="text-align:center;color:#666;font-size:0.9em">Lift along the wing span. 네모난 날개는 가운데가 덜 뜨고 끝이 더 뜹니다. 계산 값.</p>
+<p>그런데 직접 계산해 보면 차이가 생각보다 작습니다. 폭과 넓이가 같을 때 네모난 날개는 유도항력이 4%쯤 늘지만, 끝을 절반으로 좁힌 날개는 <b>1%</b>밖에 늘지 않습니다. 스핏파이어의 공기역학을 분석한 애크로이드(J. A. D. Ackroyd)도 곧게 좁아지는 날개의 손해를 많아야 3%로 보고, 타원의 이점은 "대개 작다(often slight)"고 썼습니다.</p>
+<p style="text-align:center"><img src="https://macrobim.github.io/macroBIM/3dwork/spitfire/img/drag-by-shape.png" alt="날개 모양별 유도항력 막대그래프. 스핏파이어 기준 곧게 좁아지는 날개 +1%, 네모난 날개 +4%, 자른 끝 +32%, 늘린 끝 -16%" style="max-width:100%;height:auto"></p>
+<p style="text-align:center;color:#666;font-size:0.9em">Induced drag by wing shape. 모양을 바꾸면 1~4%, 폭을 바꾸면 16~32%가 달라집니다. 계산 값.</p>
+<p>유도항력이 언제 중요한지도 따져 봤습니다. 최고 속도로 곧장 날 때는 전체 저항의 <b>5%</b> 안팎입니다. 느리게 날거나 급하게 선회하면 이야기가 달라집니다. 같은 속도에서 4G로 선회하면 <b>절반 가까이</b>가 유도항력입니다. 공중전에서는 결코 작은 저항이 아니었습니다.</p>
+<p style="text-align:center"><img src="https://macrobim.github.io/macroBIM/3dwork/spitfire/img/share.png" alt="속도별로 전체 저항에서 유도항력이 차지하는 비율. 최고 속도 수평 비행 5%, 4G 급선회 47%" style="max-width:100%;height:auto"></p>
+<p style="text-align:center;color:#666;font-size:0.9em">Share of induced drag, level flight and 4 G turn. 스핏파이어 Mk I의 최고 속도와 출력에서 어림한 값.</p>
+<p>그래도 답은 같습니다. 만들기 쉬운 곧은 날개로도 1% 차이까지 따라올 수 있었습니다. 그렇다면 왜 굳이 타원이었을까요?</p>
 
 <h2>이유 2. 얇은 스핏파이어 날개 속에 바퀴와 기관총을 넣는다</h2>
 <p>빠른 전투기를 만들려면 날개가 얇아야 합니다. 그런데 스핏파이어는 접은 바퀴와 기관총을 그 날개 속에 넣어야 했습니다. 얇으면서 속은 넓어야 하는, 서로 부딪치는 조건입니다.</p>
 <p style="text-align:center"><img src="https://macrobim.github.io/macroBIM/3dwork/spitfire/img/inside.jpg" alt="외피를 벗긴 스핏파이어를 위에서 본 3D 모습. 날개 뼈대 사이에 접힌 바퀴와 기관포, 탄약함, 기관총이 들어 있다" style="max-width:100%;height:auto"></p>
 <p style="text-align:center;color:#666;font-size:0.9em">외피를 벗긴 스핏파이어 Mk IX. 둥근 것이 접힌 바퀴, 그 바깥이 기관포와 탄약함, 기관총입니다. Inside the Spitfire wing: folded wheels, cannon, ammunition and guns.</p>
 <p>날개의 두께는 앞뒤 길이에 비례합니다. 같은 비율로 얇게 만들어도 앞뒤로 긴 곳은 속이 깊습니다. 곧게 좁아지는 날개는 동체에서 멀어지는 만큼 바로 짧아집니다. 타원형 날개는 <b>한참 바깥까지 길이를 유지하다가 끝에서 한꺼번에 좁아집니다.</b> 계산해 보면 기관총 자리의 두께가 곧게 좁아지는 날개는 약 210 mm, 스핏파이어는 약 233 mm입니다. 11% 더 깊습니다.</p>
+<p style="text-align:center"><img src="https://macrobim.github.io/macroBIM/3dwork/spitfire/img/depth.png" alt="동체에서 날개 끝까지 날개 두께 그래프. 기관총 자리에서 스핏파이어 23.3cm, 곧게 좁아지는 날개 21.0cm" style="max-width:100%;height:auto"></p>
+<p style="text-align:center;color:#666;font-size:0.9em">Wing depth from root to tip. 바퀴와 기관총이 들어가는 구간에서 스핏파이어가 가장 두껍습니다. 계산 값.</p>
 <p>공기역학을 맡았던 <b>베벌리 셴스톤(Beverley Shenstone)</b>이 남긴 설명도 같습니다. 타원은 구조물과 접은 바퀴, 기관총이 들어갈 자리를 두고도 날개를 가장 얇게 만들 수 있는 모양이었다는 것입니다. 그는 "보기에도 좋았다"고 덧붙였습니다. 그가 전한 설계 책임자 <b>미첼(R. J. Mitchell)</b>의 말은 더 짧습니다.</p>
 <blockquote><p>"기관총만 덮을 수 있으면 타원이든 아니든 상관없네."</p></blockquote>
 
@@ -37,6 +46,9 @@
 <tr><td style="padding:6px 10px">늘린 끝 (Extended)</td><td style="padding:6px 10px">12.24 m</td><td style="padding:6px 10px">약 16% 감소</td><td style="padding:6px 10px">높은 하늘. 옅은 공기에서 유리하다</td></tr>
 </tbody>
 </table>
+<p>얼마나 빨리 구르는지는 미국 NACA 보고서에 값이 있습니다. 시속 320 km에서 둥근 끝은 1초에 105도, 자른 끝은 <b>150도</b>를 굴렀습니다. 43% 빠릅니다.</p>
+<p style="text-align:center"><img src="https://macrobim.github.io/macroBIM/3dwork/spitfire/img/roll-rate.png" alt="스핏파이어 구르기 속도 그래프. 계기 속도 320km/h에서 둥근 끝 초당 105도, 자른 끝 초당 150도" style="max-width:100%;height:auto"></p>
+<p style="text-align:center;color:#666;font-size:0.9em">Roll rate, normal and clipped Spitfire. 자료: NACA Report 868 (1947), 그림 47.</p>
 <p>숫자를 보면 유도항력에는 끝의 모양보다 <b>날개 폭</b>이 훨씬 크게 작용합니다. 낮은 하늘의 빠른 싸움에서는 유도항력이 작으므로, 끝을 잘라 내고 빨리 구르는 쪽을 택한 것입니다.</p>
 
 <h2>아름다운 날개의 값</h2>
@@ -58,4 +70,4 @@
 <h2>3D는 이렇게 만들었습니다</h2>
 <p>AI <b>클로드(Claude)</b>에게 말로 시켜 만들었습니다. 날개 윤곽과 뼈대 자리는 영국 공군 정비 교범의 그림을 적힌 치수에 맞춰 따라 그렸고, 비교 화면의 숫자는 그 윤곽으로 계산했습니다. 같은 방법으로 만든 <a href="https://bridgecodeworks.tistory.com/373" target="_blank" rel="noopener">P-51 머스탱 3D로 돌려 보기</a>도 있습니다. 머스탱의 날개는 끝이 각져 있으니 견주어 보세요. 두 비행기의 심장은 <a href="https://bridgecodeworks.tistory.com/374" target="_blank" rel="noopener">롤스로이스 멀린 엔진</a>입니다. 직접 시동을 걸어 볼 수 있습니다.</p>
 
-<p style="color:#666;font-size:0.9em"><b>출처.</b> 타원을 고른 시기와 날개보, 항력: J. A. D. Ackroyd, <a href="https://www.aerosociety.com/media/4953/the-aerodynamics-of-the-spitfire.pdf" target="_blank" rel="noopener">The Aerodynamics of the Spitfire</a> (영국 왕립항공학회, 2016), 64~65쪽. 미첼의 말: 셴스톤이 전한 것으로, <a href="https://www.smithsonianmag.com/air-space-magazine/perfect-airplane-wing-180971225/" target="_blank" rel="noopener">Air &amp; Space 매거진</a>에 실렸습니다. 셴스톤의 설명, 날개 끝의 종류, 끝 쪽 비틀림: <a href="https://en.wikipedia.org/wiki/Supermarine_Spitfire" target="_blank" rel="noopener">위키백과 Supermarine Spitfire</a>. 무장 변경 시기: <a href="https://en.wikipedia.org/wiki/Supermarine_Spitfire_prototype_K5054" target="_blank" rel="noopener">위키백과 K5054</a>. 제작 시간: <a href="https://www.smithsonianmag.com/air-space-magazine/building-spitfires-slowly-104266182/" target="_blank" rel="noopener">Building Spitfires, Slowly</a>. 치수: 정비 교범 AP 1565E, AP 1565H, NACA 1942년 시험 보고서.<br><b>계산.</b> 유도항력은 양력선 이론으로, 같은 무게와 속도에서 날개를 비틀지 않았다고 보고 구했습니다. 날개 두께는 모든 모양의 두께 비율이 같다고 보았습니다. 최고 속도에서의 5%는 초기형 Mk I의 출력과 속도로 어림한 값입니다.</p>
+<p style="color:#666;font-size:0.9em"><b>출처.</b> 타원을 고른 시기와 날개보, 항력: J. A. D. Ackroyd, <a href="https://www.aerosociety.com/media/4953/the-aerodynamics-of-the-spitfire.pdf" target="_blank" rel="noopener">The Aerodynamics of the Spitfire</a> (영국 왕립항공학회, 2016), 64~65쪽. 미첼의 말: 셴스톤이 전한 것으로, <a href="https://www.smithsonianmag.com/air-space-magazine/perfect-airplane-wing-180971225/" target="_blank" rel="noopener">Air &amp; Space 매거진</a>에 실렸습니다. 셴스톤의 설명, 날개 끝의 종류, 끝 쪽 비틀림: <a href="https://en.wikipedia.org/wiki/Supermarine_Spitfire" target="_blank" rel="noopener">위키백과 Supermarine Spitfire</a>. 무장 변경 시기: <a href="https://en.wikipedia.org/wiki/Supermarine_Spitfire_prototype_K5054" target="_blank" rel="noopener">위키백과 K5054</a>. 구르는 속도: <a href="https://ntrs.nasa.gov/citations/19930090943" target="_blank" rel="noopener">NACA Report 868</a>(1947) 그림 47의 곡선을 눈으로 읽은 값이라 1~2도쯤 다를 수 있습니다. 제작 시간: <a href="https://www.smithsonianmag.com/air-space-magazine/building-spitfires-slowly-104266182/" target="_blank" rel="noopener">Building Spitfires, Slowly</a>. 치수: 정비 교범 AP 1565E, AP 1565H, NACA 1942년 시험 보고서.<br><b>계산.</b> 유도항력은 양력선 이론으로, 같은 무게와 속도에서 날개를 비틀지 않았다고 보고 구했습니다. 날개 두께는 모든 모양의 두께 비율이 같다고 보았습니다. 유도항력의 비율은 초기형 Mk I의 최고 속도(362 mph)와 출력(약 1,030마력), 프로펠러 효율 75~85%로 어림했습니다. 스핏파이어의 유도항력만 따로 잰 시험 값은 찾지 못했습니다.</p>
